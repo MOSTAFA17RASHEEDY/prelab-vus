@@ -459,6 +459,9 @@ full report in `docs/DATA_BUILD_REPORT.md`)
   They are logged as notes, not issues.
 - **The NCBI review-status page shows a CAPTCHA to scripts.** We did not
   try to get around it; it is left as TODO(verify).
+- **Line endings:** `core.autocrlf=true` on this machine would turn files into
+  CRLF on checkout. That changes the SHA-256 of `server/data/*.json` (and later
+  the Phase 3 seal). Fix: `.gitattributes` with `* text=auto eol=lf`.
 - **Python `-I`** cannot import sibling modules, so build scripts run as
   `python scripts/x.py`. Downloads never land in `scripts/`.
 

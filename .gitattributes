@@ -1,0 +1,6 @@
+# Keep LF line endings in every checkout (Windows included).
+# The SHA-256 hashes in server/data/manifest.json and the Phase 3 seal are
+# computed over exact bytes; CRLF conversion on checkout would change them.
+* text=auto eol=lf
+*.json text eol=lf
+*.gz binary
