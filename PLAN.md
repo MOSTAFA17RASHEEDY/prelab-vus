@@ -1,0 +1,468 @@
+# PLAN.md — PreLab: Virtual Pre-Lab for VUS (BRCA1 Research Prototype)
+
+> **Research prototype — not a medical device, not for clinical use.**
+> A free, public demo showing how an AI-agent system can (1) plan a
+> functional experiment for a Variant of Uncertain Significance (VUS),
+> (2) run a *virtual* version of that experiment first and **lock** its
+> predicted result, then (3) compare the prediction against the real lab
+> result once it exists, building a public accuracy record.
+
+---
+
+## 0. Ground rules for Claude Code (read before every phase)
+
+1. **100% free.** No paid APIs, no paid hosting, no paid databases, no
+   credit card anywhere. Hosting = Vercel Hobby (free). LLM = Google Gemini
+   free tier, **bring-your-own-key** (BYOK) only: each visitor pastes their
+   own key in Settings, stored only in their browser `localStorage`. The server
+   never stores keys. No `GEMINI_API_KEY` on the deployed project.
+2. **Heavy work happens offline, on the laptop, once.** Vercel only serves
+   small pre-built JSON + a light API. No ML model runs on Vercel. No GPU
+   anywhere. Keep every serverless function well under Vercel's size limit
+   (no large native binaries).
+3. **Science math is deterministic code, never the LLM.** Calibration,
+   virtual-experiment results, ACMG points, locking, and comparison are plain
+   TypeScript/Python functions with unit tests. The LLM only plans, explains
+   and writes text, and it may only cite evidence the code already produced.
+4. **Never invent numbers.** Every threshold (AlphaMissense cut-offs, ACMG
+   points, calibrated PP3/BP4 thresholds) must come from a published source.
+   Put the citation in a code comment and in `docs/SOURCES.md`. If a number
+   cannot be verified, stop and write `TODO(verify)`. Do not guess.
+5. **Licenses first.** Before downloading or committing any dataset, record
+   its license in `docs/LICENSES.md`. If redistribution is not allowed, do not
+   commit the raw file. Download it at build time or commit only derived numbers.
+6. **No personal data.** The app accepts **variant identifiers only**
+   (gene + HGVS or chr:pos:ref:alt). No VCF upload, no names, no patient
+   info. Show this in the UI. (This keeps the demo outside personal-data laws.)
+7. **Scope is concept-level biology only.** Describe experiments by *what
+   they measure* and *what result means what*. Do **not** generate
+   step-by-step wet-lab protocols, reagents, or procedures. Out of scope.
+8. **Prototype labels everywhere.** A banner on every page, plus the
+   "virtual result" is always labeled **PREDICTED**, never counted as lab
+   evidence (PS3/BS3) in any classification.
+9. Same stack and habits as my other projects (Genomic Research Copilot,
+   Clinical Variant Report Reviewer): Node/TypeScript server + React/Vite/
+   Tailwind v4 web, two separate `package.json` (no npm workspaces), Vercel
+   Services in `vercel.json`, `.vercelignore`, and a build log in this file.
+10. After each phase: update the **Build Log** at the bottom (what was done,
+    decisions, real bugs hit), then stop and wait for my OK.
+
+---
+
+## 1. Scope of the demo (keep it small and honest)
+
+- **One gene:** BRCA1.
+- **One experiment type with a real simulator:** a *cell function assay*
+  (does the gene still work when the variant is present? → functional /
+  intermediate / non-functional). Ground truth = the published BRCA1
+  saturation genome editing dataset (Findlay et al., *Nature* 2018).
+- **A second experiment type listed but marked "no simulator yet":** RNA
+  splicing assay. The Designer can recommend it, and the Virtual Experimenter
+  honestly says it cannot simulate it in this prototype.
+- **Demo mode = blinded benchmark:** part of the real lab results is hidden.
+  The system predicts and locks first, then the user clicks "Reveal lab
+  result" and the Comparator scores it. The full lab → predict → compare loop
+  runs with no wet lab.
+
+---
+
+## 2. Architecture
+
+```
+OFFLINE (laptop, once)                          ONLINE (Vercel, free)
+──────────────────────                          ─────────────────────
+scripts/ (Python)                               web/  React UI
+ ├─ download + license check                     │
+ ├─ liftover hg19→hg38                           ▼
+ ├─ join: SGE + AlphaMissense + ClinVar     server/  Express API (Node/TS)
+ │        + gnomAD (+ GME optional)           ├─ /api/variants  (static JSON)
+ ├─ train/test split (sealed test set)        ├─ /api/simulate  (deterministic)
+ ├─ fit calibration (train only)              ├─ /api/evidence  (ACMG points + what-if)
+ ├─ seal predictions (hash) → then evaluate   ├─ /api/plan      (LangGraph agents, BYOK Gemini)
+ └─ write small JSON → server/data/           └─ /api/reveal    (demo: hidden result)
+```
+
+### The 7 agents (LangGraph.js)
+
+| # | Node | Type | Job |
+|---|---|---|---|
+| 1 | Intake | LLM | Parse the question → gene, variant, goal. Reject non-BRCA1 politely. |
+| 2 | Researcher | Tools | ClinVar + gnomAD from pre-built data. Optional live PubMed search. |
+| 3 | Predictor | Code | AlphaMissense score + calibrated PP3/BP4 evidence. |
+| 4 | Designer | LLM + rules | Pick an experiment from `experiments.json` (rules decide, LLM explains). |
+| 5 | Virtual Experimenter | Code | Run the simulator → predicted readout in *lab units* + interval + confidence, or **abstain**. |
+| 6 | Critic | LLM | Check the plan: missing info? "worth it?" result? contradictions? |
+| 7 | Comparator | Code | After the real result: match / mismatch → triage → update the accuracy record. |
+
+A Writer step (LLM) turns everything into a short report (English, with an
+Arabic toggle), with citations only to evidence IDs the code produced.
+
+---
+
+## Phase 0 — Repo, licenses, guardrails
+
+**Tasks**
+- Create the structure: `scripts/`, `server/`, `web/`, `docs/`, `data/` (gitignored raw).
+- `docs/LICENSES.md`: a table for every data source (name, URL, license,
+  redistribution allowed?, attribution text). Check at least these:
+  - Findlay 2018 BRCA1 SGE scores (prefer the MaveDB copy if its license is
+    clearer; otherwise the authors' site / paper supplement)
+  - AlphaMissense predictions (Zenodo)
+  - ClinVar (NCBI, `variant_summary.txt` bulk file)
+  - gnomAD (GraphQL API / downloads)
+  - GME Variome (optional, check its terms)
+- `docs/SOURCES.md`: every published threshold or number used, with citation.
+- Global disclaimer component text (EN + AR).
+
+**Done when:** licenses table is filled, no unknown-license data planned for commit.
+
+---
+
+## Phase 1 — Offline data build (Python, `scripts/`)
+
+**Tasks**
+1. Download the BRCA1 SGE function scores (≈3,900 SNVs with function score
+   + class FUNC / INT / LOF).
+2. The SGE coordinates are **hg19**. Lift over to **GRCh38** with a free
+   chain file + `pyliftover` or CrossMap. Log any variants that fail.
+3. AlphaMissense: stream the hg38 file and keep **BRCA1 rows only**.
+4. ClinVar: download `variant_summary.txt.gz`, keep BRCA1 GRCh38 rows
+   (significance, review status → star rating, conditions).
+5. gnomAD: one GraphQL gene query for BRCA1 (GRCh38) → allele frequencies
+   per variant, including the Middle Eastern group (`mid`). Respect rate limits.
+6. (Optional) GME Variome: filter the BRCA1 region and lift over to GRCh38.
+7. Join everything on `chr:pos:ref:alt` (GRCh38) → `variants.json`.
+   Keep each record small. Fields: id, hgvs_c, hgvs_p, consequence, am_score,
+   am_class, clinvar{...}, gnomad{af, af_mid}, gme{af}?, sge{score, class}.
+8. **Split train/test by genomic blocks** (e.g. by exon), not randomly, to
+   reduce position leakage. Test = the **sealed "hidden lab results"** set.
+   Write `test_labels.json` separately from `variants_public.json` (the
+   public file has **no** SGE labels for test variants).
+
+**Done when:** a summary report prints counts per source, join rate,
+liftover failures, and train/test sizes. All output JSON is small enough to commit.
+
+---
+
+## Phase 2 — Virtual Experimenter (deterministic core)
+
+**Simulators** (`server/src/sim/`):
+- `cellFunctionAssay(variant)`:
+  - **Missense:** AlphaMissense score → *calibration model* → predicted SGE
+    class + predicted score interval + confidence.
+  - **Nonsense / frameshift / canonical splice (±1–2):** rule-based → predicted
+    non-functional, with the rule stated as the reason.
+  - **Everything else (synonymous, deep intronic, UTR…):** **ABSTAIN**,
+    with the reason "no validated simulator for this variant type in this prototype".
+- `rnaSplicingAssay(variant)`: always ABSTAIN in this prototype (listed for the future).
+
+**Calibration** (`scripts/calibrate.py`, train set only):
+- Fit the mapping from AlphaMissense score → SGE class (e.g. ordinal/
+  logistic, or thresholds chosen on train). Save params to `calibration.json`.
+- The confidence = calibrated probability of the predicted class.
+
+**Output schema**
+```json
+{
+  "variantId": "...", "experiment": "cell_function_assay",
+  "status": "predicted | abstained",
+  "predictedClass": "LOF", "predictedScoreInterval": [-2.1, -1.5],
+  "confidence": 0.80, "reason": "...", "evidenceIds": ["am:..."],
+  "modelVersion": "calib-v1", "label": "PREDICTED — not lab evidence"
+}
+```
+
+**Done when:** unit tests cover each branch (missense / LOF rule / abstain).
+
+---
+
+## Phase 3 — Sealed benchmark + public accuracy record
+
+**Order matters (this is the whole point):**
+1. Run the simulator on **all test variants** using only public data.
+2. Write `sealed_predictions.json`, compute its **SHA-256**, and write
+   `SEAL.md` with the hash + timestamp. **Commit this before step 3.**
+   (The git history then proves the predictions came before the reveal.)
+3. Only then read `test_labels.json` and evaluate.
+
+**Metrics** (`accuracy.json`): overall accuracy, per-class sensitivity /
+specificity, confusion matrix, **abstain rate**, metrics per variant type,
+and how many test variants are VUS in ClinVar (the cases that matter most).
+Report results honestly even if they are weak.
+
+**Done when:** `accuracy.json` + `SEAL.md` are committed, in that order.
+
+---
+
+## Phase 4 — Lock & Compare engine
+
+- **Lock:** a prediction record → canonical JSON → SHA-256 (Web Crypto) +
+  ISO timestamp → stored in browser `localStorage` (no server storage needed).
+  Show the hash in the UI ("Locked 🔒 sha256: …").
+- **Compare:** `compare(prediction, realResult)` → `match | partial | mismatch | n/a (abstained)`.
+- **Mismatch triage** (shown as possibilities, not conclusions):
+  1. model may be wrong for this region/type
+  2. assay issue → check controls
+  3. possibly something new → worth a closer look
+- **Accuracy record:** combine the committed benchmark (`accuracy.json`)
+  with the visitor's own demo reveals (local only), shown separately.
+
+**Done when:** tests verify the hash is stable and the compare cases work.
+
+---
+
+## Phase 5 — Evidence + "Is this experiment worth it?" calculator
+
+- Use the **points-based ACMG/AMP Bayesian framework** (ClinGen SVI):
+  points per strength and the tier cut-offs. Verify the exact numbers from the
+  published paper and cite it in `SOURCES.md`.
+- Evidence used (simplified, labeled so): ClinVar (if confirmed, show it as
+  the authority), gnomAD frequency (BA1/BS1/PM2-style), AlphaMissense as
+  PP3/BP4 using the **ClinGen-calibrated** AlphaMissense thresholds (verify
+  from the published calibration paper, do not invent).
+- **What-if:** current points → "if the real assay shows non-functional, add
+  PS3 at strength X → new tier?" and "if functional, add BS3 → new tier?".
+  Output: `worth_it: true/false` + both possible tiers. Strength X is a
+  setting, default from the published functional-evidence guidance.
+- **The virtual result never adds PS3/BS3.** Only a real result can.
+
+**Done when:** tests cover tier changes and "won't move" cases.
+
+---
+
+## Phase 6 — Agents (LangGraph.js + Gemini BYOK)
+
+- Graph: Intake → Researcher → Predictor → Designer → Virtual Experimenter →
+  Critic → Writer. The Comparator runs on reveal / real-result entry.
+- Gemini key comes from the `X-Gemini-Api-Key` header (BYOK). Use the
+  free-tier "lite/flash latest" model, like my Copilot project.
+- `experiments.json` = a small library: `{id, name, whatItMeasures,
+  readoutClasses, whenToUse, simulatorAvailable}`. **No protocols.**
+- Designer rules: missense / LOF-type variants → cell function assay; near
+  splice sites → RNA splicing assay (simulator not available → say so).
+- Security (reuse from the Copilot project): prompt-injection scan on any
+  retrieved text, jailbreak check on input, per-tool rate limits, an audit
+  event list returned to the browser.
+- Writer: 4–8 plain sentences, every claim cites an evidence ID, Arabic
+  output when the UI language is Arabic. The code checks citation IDs exist
+  (flag if not).
+- Optional live PubMed search: NCBI E-utilities (free). It must fail
+  gracefully and the demo still works without it.
+
+**Done when:** the full graph runs locally with a BYOK key, and with no key
+the UI explains that a key is needed and still shows the deterministic parts
+(prediction, lock, evidence, compare).
+
+---
+
+## Phase 7 — Web UI (React + Vite + Tailwind v4, EN/AR toggle, RTL for AR)
+
+Pages:
+1. **Home:** what this is, the prototype banner, "no personal data".
+2. **Ask:** pick or type a BRCA1 variant. "Random hidden variant" button for the demo.
+3. **Plan:** agent trace (step by step), the recommended experiment, the "worth it?" result.
+4. **Virtual Result:** predicted readout, interval, confidence, reason,
+   **🔒 locked hash**, and the PREDICTED label.
+5. **Reveal & Compare (demo mode):** reveal the hidden lab result → match /
+   mismatch + triage.
+6. **Accuracy:** benchmark metrics, confusion matrix, abstain rate, seal hash + link to the commit.
+7. **Data & Licenses:** sources, attributions, limitations.
+8. **Settings:** Gemini key (localStorage), language.
+
+**Done when:** the whole demo flow works end to end locally.
+
+---
+
+## Phase 8 — Deploy to Vercel (free Hobby)
+
+- `vercel.json` with Services: `web/` static, `server/` Express under `/api`.
+- `.vercelignore`: raw data, `scripts/`, caches (a lesson from my Reviewer project).
+- No secrets on Vercel. Optional `NCBI_API_KEY` only.
+- Check: function bundle size, cold start, every page works with no key
+  (deterministic parts) and with a BYOK key (agents).
+- Footer: "Non-commercial research prototype. Hosted on Vercel Hobby."
+
+**Done when:** the public URL works on desktop and phone.
+
+---
+
+## Phase 9 — Polish for the presentation
+
+- `README.md`: the idea in 5 lines, architecture, "Confirming it's free",
+  "What this is not", data sources + licenses, how to rebuild offline data.
+- `docs/DEMO_SCRIPT.md`: a 5-minute talk: problem (VUS) → plan → virtual
+  result locked → reveal → compare → accuracy record → future (more genes,
+  RNA simulator, Egyptian/Arab frequency data with partners).
+- Screenshots in `docs/`.
+
+---
+
+## Future (not in this prototype)
+- RNA splicing simulator (e.g. AlphaGenome, non-commercial terms, check before use).
+- More genes with public MAVE data.
+- Arab/Egyptian frequency data through university partnerships and data-use agreements.
+- "Lab capabilities" profile so the Designer only suggests feasible assays.
+- Link to Clinical Variant Report Reviewer: "Send this VUS to PreLab".
+
+---
+
+## Build Log
+(Claude Code: add an entry after every phase: date, what was done,
+decisions, real bugs hit and how they were fixed.)
+
+### Phase 0 — 2026-12-10 — Repo, licenses, guardrails ✅ (awaiting OK)
+
+**Done**
+- `git init`. Folders `scripts/`, `server/`, `web/`, `docs/`, `data/`. A
+  `.gitignore` keeps everything in `data/` out of git (raw downloads), plus
+  node/python/env/vercel ignores. `.env*` is ignored: the app is BYOK and
+  should never hold a key.
+- `docs/LICENSES.md`: checked against each **primary** source (not mirrors):
+  - Findlay SGE → **MaveDB `urn:mavedb:00000097-0-2`** (3,893 variants),
+    license **CC0**. Read from the MaveDB API `license` field.
+  - AlphaMissense → Zenodo 10813168 v3, **CC BY 4.0**.
+  - ClinVar → NCBI policy: no restrictions placed by NCBI.
+  - gnomAD → **CC0** for primary data. Read from the Terms of Use source in
+    the gnomad-browser GitHub repo. SpliceAI annotations are CC BY-NC, so
+    we take none.
+  - GME Variome → download page is 404, no terms found → **treated as not
+    allowed, not used**.
+  - Liftover chain: UCSC is under an EULA (non-profit OK, include README),
+    so we prefer the Ensembl chain (terms TODO(verify)). The chain file is
+    never committed.
+- `docs/SOURCES.md`: Tavtigian 2020 points (1/2/4/8) and tiers (≥10 / 6–9 /
+  0–5 / −1 to −6 / ≤−7) **VERIFIED** in the PMC full text. AlphaMissense
+  PP3/BP4 cut-offs (Bergquist 2025), SGE class cut-offs, PS3/BS3 strength,
+  and BA1/BS1/PM2 (ENIGMA VCEP) are all **TODO(verify)**. Code must not use
+  them until they are verified.
+- Disclaimer text in EN + AR: `web/src/content/disclaimer.ts` (source of
+  truth for the UI), mirrored in `docs/DISCLAIMER.md`.
+
+**Decisions**
+- Use MaveDB as the only SGE source. The UW SGE site (HTTP 500 at check
+  time) claims UW copyright, so we avoid it.
+- Raw files are never committed, even CC0 ones. Only small derived JSON for
+  BRCA1 goes into `server/data/`.
+- PubMed (Phase 6): titles, PMIDs and links only, no abstract text stored.
+
+**Real issues hit**
+- The MaveDB URN in common use (`-0-1`) returns 404 from the API. The
+  current score set is `urn:mavedb:00000097-0-2`, found from the experiment
+  record. Phase 1 should pin this URN and also check for a newer one.
+- Several pages are JavaScript-rendered (gnomAD terms, MaveDB UI), so a
+  plain fetch returned empty text. We read the gnomAD terms from the
+  browser's GitHub source and MaveDB from its JSON API instead.
+- `git status` refuses to run: "dubious ownership" on the E: drive (the
+  file system does not record ownership). Not fixed automatically, because
+  the fix changes global git config. See the note to the user.
+- Python's `-I` (isolated) flag ignores `PYTHONIOENCODING`. The Windows
+  cp1252 console crashed on "−". Scripts should call
+  `sys.stdout.reconfigure(encoding="utf-8")`.
+
+**Open for Phase 1**
+- Check whether the MaveDB record gives GRCh38 coordinates (it might remove
+  the need for liftover). Check whether it includes the published
+  FUNC/INT/LOF class column.
+- Verify the Ensembl chain-file terms before downloading.
+
+**Follow-up (2026-12-10):** the user fixed git `safe.directory` themselves.
+Phase 0 was approved.
+
+### Phase 1 — 2026-12-10 — Offline data build ✅ (awaiting OK)
+
+**Done** (`scripts/`, Python stdlib only, run `python scripts/build_data.py`;
+full report in `docs/DATA_BUILD_REPORT.md`)
+- **SGE:** MaveDB `urn:mavedb:00000097-0-2`, all 3,893 variants. The license is
+  re-checked (must be CC0) on every build.
+- **Mapping to GRCh38:** 3,893 of 3,893 mapped, 0 failures.
+  - All 2,859 variants that MaveDB maps itself agree exactly with our position
+    and protein change.
+  - The other 1,034 (intronic) were mapped only by us, and each one's
+    reference base was checked against GRCh38.
+- **SGE classes:** the thresholds are read from the MaveDB record
+  (investigator calibration, PMID 30209399), not typed in. Our counts match
+  MaveDB's exactly: FUNC 2,821, INT 249, LOF 823.
+- **AlphaMissense:** 12,463 BRCA1 rows. This is every possible BRCA1 missense
+  SNV, checked against our transcript model, with no gaps or extras. It
+  covers 2,077 of 2,077 SGE missense variants, and all protein changes agree.
+- **ClinVar:** 15,382 BRCA1 records from `clinvar_20261208.vcf.gz`. Every SGE
+  variant has a record, but only 1,909 have a germline classification. The
+  rest are records with no classification at all.
+- **gnomAD v4:** 6,492 SNVs, with `af`, `af_mid` and `faf95_max`. They overlap
+  766 SGE variants.
+- **GME:** not used, because no license was found.
+- **Split by exon blocks:** train = 9 exons (2,696 variants), test = exons
+  3, 15, 18, 21 (1,197 variants, 112 of them VUS in ClinVar). Test labels are
+  only in `server/data/test_labels.json`.
+- **Outputs:** `variants_public.json` (1.9 MB), `test_labels.json` (59 KB),
+  `manifest.json` (SHA-256 of each output). Small enough to commit.
+- **Tests:** 14 unit tests. The mapper is checked against MaveDB and gnomAD
+  anchors. Blinding is checked: no test label in the public file, whole
+  exons per side, manifest hashes match.
+
+**Decisions**
+- **No liftover.** MaveDB now gives `NM_007294.3` c. notation, so we wrote a
+  small deterministic mapper (`scripts/transcript.py`) on the Ensembl MANE
+  transcript (ENST00000357654 = NM_007294.4; same CDS). It is cross-checked
+  against MaveDB. No UCSC chain file is used (that avoids its EULA).
+- **Exon numbering:** MANE/Ensembl 1–23 everywhere, with `legacy_exon` kept
+  too (BRCA1 has no legacy exon 4, so MANE exon 10 = legacy exon 11).
+- **Split rule** (fixed before any label was used; it reads exon order only):
+  test = every 3rd SGE exon starting at index 1. Test therefore has one RING
+  exon (3) and three BRCT exons. Side effect: all 5′UTR and start-lost SGE
+  variants are in train (exon 2), so test has none.
+  - Honest note: I had already seen class-by-type counts over all 3,893
+    variants while checking the mapper. The split rule does not use them.
+- **ClinVar source changed to the weekly GRCh38 VCF** instead of
+  `variant_summary.txt.gz`. Both are the same NCBI data; the summary file is
+  kept as `fetch_clinvar.py --summary`. The VCF has no
+  NumberSubmitters/LastEvaluated, so we store `n_submissions` (count of SCVs).
+- **Review-status → stars is not applied** (TODO(verify)). Only the raw text
+  is stored.
+- **Circularity warning for later phases:** ClinVar classifications of BRCA1
+  variants, especially the ENIGMA expert panel's, may already use this same
+  SGE data as PS3/BS3 evidence. So:
+  - The simulator must **never** use ClinVar as an input.
+  - Benchmark truth = SGE labels only.
+  - Phase 5 must not count the same SGE evidence twice.
+- **Phase 5 lead found:** the MaveDB record has a published PS3/BS3
+  calibration for this assay. The primary one is Fayer 2021, PMID 34793697:
+  non-functional = PS3 Strong (OddsPath 52.4), functional = BS3 Strong
+  (OddsPath 0.02). It is logged in SOURCES.md as TODO(verify).
+- No local copy of ClinVar or AlphaMissense exists in the sibling projects. The
+  Copilot and the Reviewer use live NCBI lookups (`clinvar-lookup.ts`,
+  `ncbi.ts`), which is useful for Phase 6.
+
+**Real bugs / issues hit**
+- **Streaming the 643 MB AlphaMissense file broke part-way** (`EOFError`,
+  connection dropped). The resumable download then ran at about 0.1 MB/s
+  (around 1 hour). Fix: the file is **BGZF**, so `scripts/bgzf.py` reads only
+  the BRCA1 region with HTTP Range requests:
+  - binary search on byte offsets;
+  - CRC32 checked for every block;
+  - the result must cover every expected missense SNV.
+  About 1 minute instead of an hour. `--full` keeps the MD5-verified full
+  download as a cross-check.
+- **ClinVar `variant_summary` ran at about 0.06 MB/s** (around 2 hours) and is
+  sorted by ID, so a range read does not help. Fix: the GRCh38 VCF is BGZF and
+  position-sorted, so the same range reader does it in about 3.5 minutes.
+- **The AlphaMissense completeness check first failed:** 9 variants missing.
+  These are exactly the 9 start-codon (Met1) SNVs, which AlphaMissense does
+  not score. The check now expects missense only and documents this.
+- **The MaveDB `/mapped-variants` endpoint has been removed.** We use
+  `/variants/data?include_post_mapped_hgvs=true` instead (smaller, and
+  complete). MaveDB's own mapping skips intronic variants: 1,034 unmapped.
+- **gnomAD GraphQL v4:** the field `faf95` no longer exists on joint data; it
+  is now `fafmax { faf95_max }`.
+- **14 gnomAD `hgvsc` "mismatches"** are not errors. gnomAD names another
+  BRCA1 isoform (constant 3,386-bp offset = the exon-11-skipping isoform).
+  They are logged as notes, not issues.
+- **The NCBI review-status page shows a CAPTCHA to scripts.** We did not
+  try to get around it; it is left as TODO(verify).
+- **Python `-I`** cannot import sibling modules, so build scripts run as
+  `python scripts/x.py`. Downloads never land in `scripts/`.
+
+**Open for Phase 2**
+- Calibrate AlphaMissense → SGE class on the **train** missense (1,515) only.
+- The LOF rule's evidence (nonsense / canonical splice → LOF) should be
+  measured on train and reported. Test results stay sealed until Phase 3.

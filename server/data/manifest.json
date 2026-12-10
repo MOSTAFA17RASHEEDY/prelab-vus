@@ -1,0 +1,120 @@
+{
+  "built": "2026-12-10T14:29:16+00:00",
+  "sources": {
+    "sge": {
+      "urn": "urn:mavedb:00000097-0-2",
+      "license": "CC0",
+      "numVariants": 3893,
+      "modificationDate": "2026-12-04",
+      "retrieved": "2026-12-10T14:22:48+00:00",
+      "rows": 3893,
+      "mapped_by_mavedb": 2859,
+      "citation": "Findlay GM et al. Nature 2018;562:217-222"
+    },
+    "reference": {
+      "transcript": "ENST00000357654.9",
+      "cds_genomic": {
+        "start": 43045678,
+        "end": 43124096
+      },
+      "retrieved": "2026-12-10T14:22:49+00:00"
+    },
+    "alphamissense": {
+      "zenodo_record": "10813168",
+      "zenodo_updated": "2024-03-13T11:39:26.848753+00:00",
+      "publication_date": "2023-09-19",
+      "license": "cc-by-4.0",
+      "file": "AlphaMissense_hg38.tsv.gz",
+      "file_md5": "9fd167735f16a1b87da6eb3e4c25fcb5",
+      "mode": "bgzf-range",
+      "retrieved": "2026-12-10T14:24:03+00:00",
+      "brca1_rows": 12463,
+      "transcripts": [
+        "ENST00000357654.8"
+      ],
+      "completeness": {
+        "expected_missense_snvs": 12463,
+        "rows": 12463,
+        "unique": 12463,
+        "missing": 0,
+        "unexpected": 0
+      }
+    },
+    "clinvar": {
+      "source": "vcf_GRCh38/clinvar.vcf.gz (BGZF range read)",
+      "url": "https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh38/clinvar.vcf.gz",
+      "release_file": "clinvar_20261208.vcf.gz",
+      "last_modified": "Wed, 09 Dec 2026 15:53:59 GMT",
+      "region_lines": 15385,
+      "retrieved": "2026-12-10T14:27:41+00:00",
+      "brca1_grch38_rows": 15382
+    },
+    "gnomad": {
+      "dataset": "gnomad_r4",
+      "gene_id": "ENSG00000012048",
+      "retrieved": "2026-12-10T14:28:24+00:00",
+      "variants_returned": 7287,
+      "snvs_kept": 6492
+    }
+  },
+  "split": {
+    "rule": "exon blocks; SGE exons in transcript order; test = every 3rd exon starting at index 1",
+    "sge_exons": [
+      2,
+      3,
+      4,
+      5,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23
+    ],
+    "test_exons": [
+      3,
+      15,
+      18,
+      21
+    ],
+    "train_exons": [
+      2,
+      4,
+      5,
+      16,
+      17,
+      19,
+      20,
+      22,
+      23
+    ],
+    "train": 2696,
+    "test": 1197
+  },
+  "join": {
+    "clinvar_record": 3893,
+    "gnomad_joined": 766,
+    "gnomad_hgvsc_agree": 752,
+    "train_total": 2696,
+    "am_joined": 2077,
+    "am_protein_agree": 2077,
+    "clinvar_classified": 1909,
+    "gnomad_hgvsc_other_isoform": 14,
+    "test_total": 1197
+  },
+  "issues": 0,
+  "notes": 14,
+  "outputs": {
+    "variants_public.json": {
+      "bytes": 1947042,
+      "sha256": "bc21a829c69709b99501fae98eb28d3570d7435948daceb6e396d634c6d121c3"
+    },
+    "test_labels.json": {
+      "bytes": 60747,
+      "sha256": "d0b07172a82ee7f9f9f8f1d9c975e4b288326f4bca197524a7e3f56af343030b"
+    }
+  }
+}

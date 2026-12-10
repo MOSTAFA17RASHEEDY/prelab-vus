@@ -1,0 +1,20 @@
+# Offline data build (Phase 1)
+
+Python 3.10+ standard library only, so there is nothing to install. Run from the repo root:
+
+```
+python scripts/build_data.py
+```
+
+| Step | Script | Output |
+|---|---|---|
+| 1 | `fetch_sge.py` | MaveDB `urn:mavedb:00000097-0-2` scores + MaveDB's GRCh38 mapping → `data/raw/mavedb/` (stops if license ≠ CC0 or the score set is replaced) |
+| 2 | `fetch_reference.py` | Ensembl MANE transcript ENST00000357654 + GRCh38 sequence → `data/raw/ensembl/` |
+| 3 | `map_sge.py` (+ `transcript.py`) | c. → GRCh38, consequence, SGE class (thresholds read from the MaveDB record) → `data/interim/sge_grch38.json` |
+| 4 | `fetch_alphamissense.py` | Zenodo 10813168 hg38 file (643 MB, resumable, MD5-checked) → BRCA1 rows |
+| 5 | `fetch_clinvar.py` | NCBI `variant_summary.txt.gz` (460 MB, resumable, MD5-checked) → BRCA1 GRCh38 rows |
+| 6 | `fetch_gnomad.py` | one gnomAD v4 GraphQL gene query → AF, AF(mid), FAF95 |
+| 7 | `join_split.py` | `server/data/variants_public.json`, `test_labels.json`, `manifest.json` |
+
+`data/` is gitignored. Only `server/data/*.json` is committed. Licenses: `docs/LICENSES.md`.
+The last report is in `docs/DATA_BUILD_REPORT.md`.
