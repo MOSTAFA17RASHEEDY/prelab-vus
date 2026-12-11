@@ -16,6 +16,8 @@ python scripts/build_data.py
 | 6 | `fetch_gnomad.py` | one gnomAD v4 GraphQL gene query → AF, AF(mid), FAF95 |
 | 7 | `join_split.py` | `server/data/variants_public.json`, `test_labels.json`, `manifest.json` |
 | Phase 2 | `calibrate.py` | `server/data/calibration.json`: the AlphaMissense → SGE class model + rule confidences, fitted on **train only** (run after the build) |
+| Phase 7b | `build_open.py` | `server/data/variants_open.json`: every never-tested SNV in the CDS ± 30 intron bases (16,899), with AlphaMissense / ClinVar / gnomAD and **no lab result**. Reuses the raw files from steps 2–6. Tests: `test_open.py` |
+| Phase 7b | `retrain.py --results <file>` | A new model version from lab results exported on the Accuracy page → `server/data/models/<v>.json` + `docs/retrain/<v>.md`. Never changes `calibration.json`. Tests: `test_retrain.py` |
 
 `data/` is gitignored. Only `server/data/*.json` is committed. Licenses: `docs/LICENSES.md`.
 The last report is in `docs/DATA_BUILD_REPORT.md`.

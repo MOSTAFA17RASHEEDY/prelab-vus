@@ -89,7 +89,7 @@ def gnomad_view(g: dict | None) -> dict | None:
 
 # Compact row format (the full record is ~7 MB as objects). The server expands
 # each row back into the same record shape as variants_public.json
-# (server/src/data/open.ts); test_open.py checks the round trip.
+# (openRowToRecord in server/src/data/load.ts); test_open.py checks the round trip.
 COLUMNS = ["id", "c", "p", "consequence", "type", "exon", "splice_region", "aa_pos", "am", "clinvar", "gnomad"]
 CLINVAR_KEYS = ["variation_id", "significance", "review_status", "n_submissions", "conditions"]
 GNOMAD_KEYS = ["ac", "an", "af", "ac_mid", "an_mid", "af_mid", "faf95_max", "filters"]

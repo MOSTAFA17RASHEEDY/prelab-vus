@@ -1036,7 +1036,7 @@ test score 0.12 entered → **Mismatch**, "entered by you". Arabic checked.
 
 **Not checked:** phone width; Gemini key path on the new evidence (same code path).
 
-### Phase 8 — 2026-12-11 — Deploy to Vercel (Hobby) ✅ (awaiting OK)
+### Phase 8 — 2026-12-11 — Deploy to Vercel (Hobby) ✅
 
 **Live:** https://prelab-vus.vercel.app — Vercel project `prelab-vus`
 (Hobby), connected to the GitHub repo `MOSTAFA17RASHEEDY/prelab-vus`, so
@@ -1065,3 +1065,24 @@ every push to `master` deploys production.
 
 **Not checked:** a Gemini key on the live site (same code path as local);
 a real phone (checked with a 390 px frame in desktop Chrome).
+
+### Phase 9 — 2026-12-11 — Polish for the presentation ✅
+
+- `README.md`: the idea in 5 lines, the sealed numbers (with the weak points),
+  architecture, "Confirming it's free", "What this is not", data + licenses,
+  run locally, rebuild the offline data, improve the model with lab results.
+  Every number was checked against `server/data/accuracy.json`.
+- `docs/DEMO_SCRIPT.md`: a 5-minute talk with what to show and say: VUS →
+  plan (c.4211T>C, never tested) → watch the virtual run → lock → enter a
+  result, or reveal a hidden one (c.134A>T: Match) → accuracy record →
+  future (more genes, RNA/splicing simulator, Egyptian/Arab frequency data
+  with partners). Plus "if something goes wrong".
+- `docs/screenshots/`: 8 screenshots of the **live** site (home, plan,
+  virtual run ×2, reveal Match, accuracy, Arabic, phone width). The demo
+  lock and reveal were removed from the browser afterwards.
+- `scripts/README.md`: rows for `build_open.py` and `retrain.py`; one wrong
+  file name fixed in a `build_open.py` comment.
+
+- The owner made the GitHub repo **public**. `REPO_URL` is now set, so the
+  seal commit on the Home and Accuracy pages links to GitHub (checked: the
+  commit page returns 200).
