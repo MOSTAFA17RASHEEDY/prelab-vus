@@ -12,7 +12,7 @@ const ONE_TO_THREE: Record<string, string> = {
 };
 
 export interface Resolution {
-  status: "found" | "ambiguous" | "not_in_dataset" | "no_identifier";
+  status: "found" | "ambiguous" | "not_in_dataset" | "no_identifier" | "unsupported_kind";
   variant?: VariantRecord;
   candidates?: VariantRecord[];
   query?: string;
@@ -26,6 +26,11 @@ export function mentionsOtherGene(text: string): string | null {
 
 export function resolveVariant(text: string, all: readonly VariantRecord[]): Resolution {
   const t = text.replace(/\s+/g, " ").trim();
+
+  // Insertions, deletions and duplications are real variants, but PreLab only
+  // covers single-letter changes (SNVs). Say so instead of "not found".
+  const indel = /\b(?:c|g)\.[-*]?\d+(?:[+-]\d+)?(?:_[-*]?\d+(?:[+-]\d+)?)?(del|dup|ins|delins)[ACGT\d]*/i.exec(t);
+  if (indel) return { status: "unsupported_kind", query: indel[0] };
 
   const g = /(?:chr)?17\s*[:\-_ ]\s*(?:g\.)?(\d{6,9})\s*[:\-_ ]?\s*([ACGT])\s*(?:[:\-_ ]|>)\s*([ACGT])\b/i.exec(t);
   if (g) {

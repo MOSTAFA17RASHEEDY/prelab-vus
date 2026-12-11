@@ -2,7 +2,8 @@ import { cellFunctionAssay } from "./cellFunctionAssay.js";
 import { rnaSplicingAssay } from "./rnaSplicingAssay.js";
 import type { Calibration, ExperimentId, SimInput, SimResult } from "./types.js";
 
-export { cellFunctionAssay, ABSTAIN_REASON } from "./cellFunctionAssay.js";
+export { cellFunctionAssay, ABSTAIN_REASON, EXTRAPOLATION_CAVEAT } from "./cellFunctionAssay.js";
+export { explainRun, type ExperimentRun, type RunNeighbors } from "./explain.js";
 export { rnaSplicingAssay, RNA_ABSTAIN_REASON } from "./rnaSplicingAssay.js";
 export * from "./types.js";
 

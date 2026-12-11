@@ -4,7 +4,7 @@
 import type { LockRecord } from "../shared/lock.js";
 import type { FunctionalStrengths } from "../shared/worthIt.js";
 import { getApiKey, getClientId, type Lang } from "./storage";
-import type { Accuracy, EvidenceSummary, Experiment, Meta, PlanResult, RevealResponse, SimResult, TraceStep, VariantDetail, VariantSummary, WhatIf } from "./types";
+import type { Accuracy, EvidenceSummary, Experiment, ExperimentRun, Meta, PlanResult, RevealResponse, SimResult, TraceStep, VariantDetail, VariantSummary, WhatIf } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -42,6 +42,9 @@ export const getExperiments = () => cached<{ experiments: Experiment[] }>("/api/
 export const getVariants = () => cached<{ variants: VariantSummary[] }>("/api/variants");
 export const getVariant = (id: string) => cached<VariantDetail>(`/api/variants/${encodeURIComponent(id)}`);
 export const randomHidden = () => request<{ id: string }>("/api/variants/random-hidden");
+export const randomOpen = () => request<{ id: string }>("/api/variants/random-open");
+export const getOpenExamples = () => cached<{ examples: (VariantSummary & { why: string })[] }>("/api/variants/open-examples");
+export const getRun = (id: string) => cached<ExperimentRun>(`/api/run/${encodeURIComponent(id)}`);
 export const simulate = (variantId: string) => request<SimResult>("/api/simulate", { variantId, experiment: "cell_function_assay" });
 export const evidence = (variantId: string, strengths: FunctionalStrengths) => request<{ acmg: EvidenceSummary; whatIf: WhatIf }>("/api/evidence", { variantId, strengths });
 export const reveal = (lock: LockRecord, strengths: FunctionalStrengths) => request<RevealResponse>("/api/reveal", { lock, strengths });

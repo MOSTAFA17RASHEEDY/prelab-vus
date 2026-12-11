@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { loadPublicVariants } from "../data/load.js";
+import { loadOpenVariants, loadPublicVariants } from "../data/load.js";
+import { TESTED_EXONS } from "../sim/index.js";
 import { checkReport, checkSentence, normalizeCited, numbersIn, type CitedSentence } from "./checks.js";
 import { runPlan } from "./graph.js";
 import { GeminiClient, LlmError, type LlmClient } from "./llm.js";
@@ -12,6 +13,7 @@ import { looksLikeApiKey, resetRateLimits, scanForInjection, scanForPersonalData
 import type { PlanInput } from "./state.js";
 
 const all = loadPublicVariants().variants;
+const openAll = loadOpenVariants().variants;
 const testMissense = all.find((v) => v.split === "test" && v.type === "missense" && v.am)!;
 const input = (over: Partial<PlanInput> = {}): PlanInput => ({ question: "", variantId: testMissense.id, lang: "en", strengths: { ps3: "strong", bs3: "strong" }, pubmed: false, ...over });
 
@@ -65,8 +67,8 @@ describe("agent workflow without a key", () => {
   it("template report passes every check for each variant type, in English and Arabic", async () => {
     const types = [...new Set(all.map((v) => v.type))];
     for (const type of types) {
-      for (const split of ["test", "train"]) {
-        const v = all.find((x) => x.type === type && x.split === split);
+      for (const split of ["test", "train", "open"]) {
+        const v = (split === "open" ? openAll : all).find((x) => x.type === type && x.split === split);
         if (!v) continue;
         for (const lang of ["en", "ar"] as const) {
           const r = await runPlan(input({ variantId: v.id, lang }), { llm: null });
@@ -179,6 +181,39 @@ describe("intake guardrails", () => {
     assert.equal(amb.declined?.reason, "ambiguous");
     assert.ok(amb.declined!.candidates!.length >= 2);
     assert.ok(amb.trace.length === 1 && amb.report === null);
+  });
+});
+
+describe("never-tested variants (Phase 7b)", () => {
+  it("a new variant outside the tested exons: predicted, flagged as an extrapolation, no benchmark claim", async () => {
+    const v = openAll.find((x) => x.type === "missense" && !TESTED_EXONS.includes(x.exon))!;
+    for (const lang of ["en", "ar"] as const) {
+      const r = await runPlan(input({ variantId: v.id, lang }), { llm: null });
+      assert.equal(r.declined, null);
+      assert.equal(r.lockable!.status, "predicted");
+      assert.ok(r.evidence.some((e) => e.id === `region:${v.id}`));
+      assert.ok(!r.evidence.some((e) => e.id.startsWith("benchmark:calibrated_model")));
+      assert.ok(r.warnings[0]!.text.includes(lang === "en" ? "extrapolation" : "خارج"));
+      const chk = checkReport(r.report!.sentences, r.evidence);
+      assert.ok(chk.ok, chk.problems.join("; "));
+      assert.ok(!r.report!.sentences.some((s) => s.text.includes("sealed benchmark")));
+    }
+  });
+
+  it("a new variant inside a tested exon gets no extrapolation warning", async () => {
+    const v = openAll.find((x) => x.type === "missense" && TESTED_EXONS.includes(x.exon))!;
+    const r = await runPlan(input({ variantId: v.id }), { llm: null });
+    assert.ok(!r.evidence.some((e) => e.id === `region:${v.id}`));
+    assert.ok(r.evidence.some((e) => e.id === `split:${v.id}` && e.text.includes("not tested")));
+  });
+
+  it("finds new variants by name, and explains that indels are not covered", async () => {
+    const v = openAll.find((x) => x.type === "nonsense")!;
+    const r = await runPlan(input({ variantId: undefined, question: `What about ${v.hgvs_c.split(":")[1]}?` }), { llm: null });
+    assert.equal(r.variant?.id, v.id);
+    for (const q of ["c.68_69delAG", "BRCA1 c.5266dupC", "c.4065_4068delTCAA please"]) {
+      assert.equal((await runPlan(input({ variantId: undefined, question: q }), { llm: null })).declined?.reason, "unsupported_kind", q);
+    }
   });
 });
 

@@ -98,7 +98,10 @@ export function Layout() {
   const { s } = useI18n();
   const { pathname } = useLocation();
   useEffect(() => {
-    document.title = `PreLab — ${pathname === "/" ? "Virtual Pre-Lab for BRCA1 VUS" : pathname.split("/")[1]} (research prototype)`;
+    const [, first = "", id = ""] = pathname.split("/");
+    const PAGE: Record<string, string> = { ask: "Ask", accuracy: "Accuracy", data: "Data & licenses", settings: "Settings" };
+    const what = first === "" ? "Virtual Pre-Lab for BRCA1 VUS" : first === "v" ? `Variant ${decodeURIComponent(id)}` : (PAGE[first] ?? "Not found");
+    document.title = `PreLab — ${what} (research prototype)`;
   }, [pathname]);
   return (
     <div className="flex min-h-screen flex-col">

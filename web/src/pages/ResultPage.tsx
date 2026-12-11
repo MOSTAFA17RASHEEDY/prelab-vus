@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { ScoreScale } from "../components/ScoreScale";
+import { VirtualRun } from "../components/VirtualRun";
 import { Button, ButtonLink, ClassTag, ErrorBox, Icon, Label, Loading, Mono, PredictedTag, SectionHead } from "../components/ui";
 import { simulate } from "../lib/api";
 import { dateTime, score } from "../lib/format";
@@ -26,12 +26,12 @@ export function ResultPage() {
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="min-w-0 space-y-10">
         <section>
-          <SectionHead n="01" title={s.result.title} right={<PredictedTag long />} />
-          <Prediction p={p} />
+          <SectionHead n="01" title={s.run.title} right={<PredictedTag />} />
+          <VirtualRun variantId={variant.id} meta={meta} />
         </section>
         <section>
-          <SectionHead n="02" title={s.result.scaleTitle} />
-          <ScoreScale meta={meta} interval={p.predictedScoreInterval} />
+          <SectionHead n="02" title={s.result.title} right={<PredictedTag long />} />
+          <Prediction p={p} />
         </section>
         {others.length > 0 && (
           <section>
@@ -49,8 +49,8 @@ export function ResultPage() {
           </section>
         )}
       </div>
-      <aside>
-        <LockPanel prediction={sim.data} lock={lock} variantId={variant.id} />
+      <aside className="lg:sticky lg:top-24 lg:self-start">
+        <LockPanel prediction={sim.data} lock={lock} variantId={variant.id} open={variant.split === "open"} />
       </aside>
     </div>
   );
@@ -136,7 +136,7 @@ function Prediction({ p }: { p: SimResult }) {
   );
 }
 
-function LockPanel({ prediction, lock, variantId }: { prediction: SimResult; lock: LockRecord | undefined; variantId: string }) {
+function LockPanel({ prediction, lock, variantId, open }: { prediction: SimResult; lock: LockRecord | undefined; variantId: string; open: boolean }) {
   const { s } = useI18n();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -171,7 +171,7 @@ function LockPanel({ prediction, lock, variantId }: { prediction: SimResult; loc
         </div>
         <div className="mt-5">
           <ButtonLink to={`/v/${variantId}/reveal`}>
-            {s.result.toReveal} <Icon name="arrow_forward" className="rtl:rotate-180" />
+            {open ? s.result.toEntry : s.result.toReveal} <Icon name="arrow_forward" className="rtl:rotate-180" />
           </ButtonLink>
         </div>
       </div>

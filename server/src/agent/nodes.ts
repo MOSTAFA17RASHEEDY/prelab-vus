@@ -8,11 +8,11 @@
 
 import type { LangGraphRunnableConfig } from "@langchain/langgraph";
 
-import { loadAccuracy, loadCalibration, loadExperiments, loadPublicVariants, variantById } from "../data/load.js";
+import { allVariants, loadAccuracy, loadCalibration, loadExperiments, variantById } from "../data/load.js";
 import { buildEvidence, type EvidenceVariant } from "../shared/evidence.js";
 import type { SgeClass, SimResult } from "../shared/types.js";
 import { whatIf as computeWhatIf, type WhatIf } from "../shared/worthIt.js";
-import { runExperiment, toSimInput, type VariantRecord } from "../sim/index.js";
+import { TESTED_EXONS, runExperiment, toSimInput, type VariantRecord } from "../sim/index.js";
 import { checkReport, checkSentence, normalizeCited, type CitedSentence, type Lang } from "./checks.js";
 import { EvidenceBuilder, evidenceForPrompt, refOf } from "./evidenceList.js";
 import { CRITIC_SCHEMA, DESIGNER_SCHEMA, INTAKE_SCHEMA, LlmError, WRITER_SCHEMA } from "./llm.js";
@@ -78,7 +78,13 @@ export async function intake(state: PlanStateType, config?: LangGraphRunnableCon
     audit: events,
   });
   const notInData = (q: string) =>
-    say(lang, `${q} is not in this prototype's data. PreLab covers only the BRCA1 single-letter DNA changes tested in the Findlay 2018 lab study.`, `${q} غير موجود في بيانات هذا النموذج الأولي. PreLab يغطي فقط تغييرات BRCA1 التي اختبرتها دراسة Findlay 2018.`);
+    say(
+      lang,
+      `${q} is not in this prototype's data. PreLab covers single-letter DNA changes (SNVs) in the BRCA1 coding sequence and up to 30 bases into each intron (MANE transcript NM_007294.4). Check the name and the reference letter.`,
+      `${q} غير موجود في بيانات هذا النموذج الأولي. PreLab يغطي تغييرات الحرف الواحد (SNV) في الجزء المُشفِّر من BRCA1 وحتى 30 قاعدة داخل كل intron (النسخة NM_007294.4). راجع الاسم والحرف المرجعي.`,
+    );
+  const unsupported = (q: string) =>
+    say(lang, `${q} is an insertion, deletion or duplication. This prototype covers single-letter changes (SNVs) only.`, `${q} هو إدخال أو حذف أو تكرار. هذا النموذج الأولي يغطي تغييرات الحرف الواحد (SNV) فقط.`);
 
   if (input.variantId) {
     const v = variantById(input.variantId);
@@ -110,7 +116,7 @@ export async function intake(state: PlanStateType, config?: LangGraphRunnableCon
     return stop({ reason: "other_gene", message: say(lang, `This prototype covers BRCA1 only, so it cannot help with ${otherGene}.`, `هذا النموذج الأولي يغطي BRCA1 فقط، لذلك لا يستطيع المساعدة في ${otherGene}.`) });
   }
 
-  const all = loadPublicVariants().variants;
+  const all = allVariants();
   let r = resolveVariant(q, all);
   const events: AuditEvent[] = [];
   let llmState: TraceStep["llm"] = "not_needed";
@@ -148,6 +154,7 @@ Task: read the user's question and extract (1) the gene symbol, (2) the variant 
     );
   }
   if (r.status === "not_in_dataset") return stop({ reason: "not_in_dataset", message: notInData(r.query ?? "This variant") }, events, llmState);
+  if (r.status === "unsupported_kind") return stop({ reason: "unsupported_kind", message: unsupported(r.query ?? "This variant") }, events, llmState);
   return stop(
     {
       reason: "no_identifier",
@@ -195,8 +202,17 @@ export async function researcher(state: PlanStateType, config?: LangGraphRunnabl
     "split",
     v.split === "test"
       ? "This variant is in a hidden test exon: its lab result is sealed and was not used to build the model."
-      : "This variant is in a training exon: its lab result is public and was used to fit the model, so a prediction here is not a fair test.",
+      : v.split === "open"
+        ? "This variant was not tested in the 2018 lab study: PreLab has no lab result for it. Only a real experiment can show what it does."
+        : "This variant is in a training exon: its lab result is public and was used to fit the model, so a prediction here is not a fair test.",
   );
+  if (!TESTED_EXONS.includes(v.exon)) {
+    b.add(
+      `region:${v.id}`,
+      "region",
+      `Exon ${v.exon} is outside the 13 exons the 2018 lab study tested (${TESTED_EXONS.join(", ")}). The model learned only from those exons, so its prediction here is an extrapolation with unknown accuracy.`,
+    );
+  }
   const clinvar = v.clinvar as ClinvarRec | null;
   const gnomad = v.gnomad as GnomadRec | null;
   b.add(`clinvar:${v.id}`, "clinvar", clinvarText(clinvar));
@@ -410,7 +426,7 @@ export async function virtualExperimenter(state: PlanStateType): Promise<PlanUpd
   const lockable = preds.find((p) => p.experiment === "cell_function_assay") ?? null;
   let w: WhatIf | null = null;
   if (lockable) {
-    const bt = benchmarkText(lockable, v.type);
+    const bt = TESTED_EXONS.includes(v.exon) ? benchmarkText(lockable, v.type) : null;
     if (bt) b.add(`benchmark:${lockable.method}:${v.type}`, "benchmark", bt);
     w = computeWhatIf(state.acmg!, state.input.strengths, lockable);
     b.add(`whatif:${v.id}`, "what_if", whatIfText(w));
@@ -452,6 +468,13 @@ export function codeWarnings(state: PlanStateType): Warning[] {
   }
   if (!loadExperiments().find((e) => e.id === design.primary)?.simulatorAvailable) {
     w(`The first-choice ${expLabel(design.primary)} has no simulator in this prototype; only the second choice was simulated.`, `الاختيار الأول (${expLabel(design.primary, "ar")}) ليس له محاكي في هذا النموذج الأولي؛ تمت محاكاة الاختيار الثاني فقط.`, [refOf(ev, `rule:design:${design.ruleId}`), refOf(ev, `experiment:${design.primary}`)]);
+  }
+  if (!TESTED_EXONS.includes(v.exon) && lock?.status === "predicted") {
+    w(
+      `This variant is in exon ${v.exon}, outside the exons the model learned from: the PREDICTED result is an extrapolation and its accuracy here is unknown.`,
+      `هذا المتغير في الـexon ${v.exon}، خارج الـexons التي تعلّم منها النموذج: النتيجة المتوقعة (PREDICTED) هنا استنتاج خارج نطاق التدريب ودقتها غير معروفة.`,
+      [refOf(ev, `region:${v.id}`), simRef("cell_function_assay")],
+    );
   }
   if (v.split === "train") {
     w("This variant's lab result was used to fit the model, so a match here is not a fair test. Use a hidden-test variant for the demo.", "نتيجة المعمل لهذا المتغير استُخدمت في تدريب النموذج، لذلك التطابق هنا ليس اختبارا عادلا. استخدم متغيرا من الاختبار المخفي للعرض.", [refOf(ev, `split:${v.id}`)]);
@@ -525,6 +548,8 @@ export function templateReport(state: PlanStateType): CitedSentence[] {
   const hgvs = `${v.hgvs_c.split(":")[1]}${v.hgvs_p ? ` (${v.hgvs_p.split(":")[1]})` : ""}`;
 
   add(`This question is about BRCA1 ${hgvs}, ${/^[aeiou]/i.test(typeLabel(v.type)) ? "an" : "a"} ${typeLabel(v.type)}.`, `السؤال عن المتغير ${hgvs} في جين BRCA1، وهو ${typeLabel(v.type, "ar")}.`, r(`vartype:${v.id}`));
+
+  if (v.split === "open") add("No lab has tested this variant in the data PreLab uses, so there is no lab result for it yet.", "لم يختبر أي معمل هذا المتغير في البيانات التي يستخدمها PreLab، لذلك لا توجد نتيجة معملية له حتى الآن.", r(`split:${v.id}`));
 
   const clin = v.clinvar as ClinvarRec | null;
   if (!clin) add("ClinVar has no record of this variant in this build.", "لا يوجد سجل لهذا المتغير في ClinVar في هذه النسخة.", r(`clinvar:${v.id}`));

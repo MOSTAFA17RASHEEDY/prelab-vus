@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 
-import { ClassTag, cx, ErrorBox, Hash, Label, Loading, Mono, PageTitle, SectionHead, Stat } from "../components/ui";
-import { getAccuracy } from "../lib/api";
+import { Button, ClassTag, cx, ErrorBox, Hash, Icon, Label, Loading, Mono, PageTitle, SectionHead, Stat } from "../components/ui";
+import { getAccuracy, getMeta } from "../lib/api";
 import { REPO_URL } from "../lib/config";
-import { dateTime } from "../lib/format";
+import { dateTime, score } from "../lib/format";
 import { useI18n } from "../lib/i18n";
 import { lockStore, useLocksVersion } from "../lib/locks";
 import type { Accuracy, SgeClass } from "../lib/types";
@@ -20,7 +20,10 @@ export function AccuracyPage() {
       {acc.error && <ErrorBox error={acc.error} onRetry={acc.reload} />}
       {acc.data && (
         <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <Benchmark a={acc.data} />
+          <div className="min-w-0 space-y-12">
+            <Benchmark a={acc.data} />
+            <LabResults />
+          </div>
           <aside className="space-y-10">
             <Seal a={acc.data} />
             <Yours />
@@ -233,7 +236,8 @@ function Seal({ a }: { a: Accuracy }) {
 function Yours() {
   const { s, pct } = useI18n();
   useLocksVersion();
-  const reveals = lockStore.reveals();
+  // Demo reveals of hidden 2018 results only; entered lab results have their own section.
+  const reveals = lockStore.reveals().filter((r) => r.real.source === "demo_reveal");
   const sum = summarizeOutcomes(reveals.map((r) => r.outcome));
   return (
     <section>
@@ -275,6 +279,118 @@ function Yours() {
           <Label className="mt-3">{s.acc.never}</Label>
         </>
       )}
+    </section>
+  );
+}
+
+/** Phase 7b, part D: lab results the visitor entered, the export for retraining, and how a new model version is made. */
+function LabResults() {
+  const { s } = useI18n();
+  useLocksVersion();
+  const meta = useAsync(getMeta, []);
+  const entered = lockStore.reveals().filter((r) => r.real.source === "user_entry");
+  const locks = lockStore.locks();
+
+  const download = () => {
+    const results = entered.map((r) => {
+      const l = locks.find((x) => x.sha256 === r.lockSha256);
+      return {
+        variantId: r.variantId,
+        real: { class: r.real.class, score: r.real.score ?? null },
+        assay: r.real.score == null ? "class_only" : "sge_scale",
+        lockSha256: r.lockSha256,
+        lockedAt: l?.lockedAt ?? null,
+        predicted: { class: r.predictedClass, modelVersion: r.modelVersion },
+        outcome: r.outcome,
+        enteredAt: r.revealedAt,
+      };
+    });
+    const doc = { format: "prelab-lab-results", version: 1, exportedAt: new Date().toISOString(), note: "Variant IDs and lab results only. For scripts/retrain.py.", results };
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(doc, null, 2)], { type: "application/json" }));
+    a.download = "prelab-lab-results.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  return (
+    <section>
+      <SectionHead n="07" title={s.loop.title} />
+      <p className="mb-4 font-serif text-body-md text-ink-muted">{s.loop.lead}</p>
+      {entered.length === 0 ? (
+        <p className="border border-dashed border-hairline-strong p-4 font-sans text-body-sm text-ink-muted">{s.loop.empty}</p>
+      ) : (
+        <>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse font-sans text-body-sm">
+              <thead>
+                <tr className="border-b border-ink text-start">
+                  {[s.acc.yoursCols.variant, s.acc.yoursCols.predicted, s.acc.yoursCols.lab, s.acc.yoursCols.outcome, s.acc.yoursCols.when].map((h) => (
+                    <th key={h} className="py-2 pe-3 text-start font-sans text-label-sm font-semibold uppercase text-ink-muted">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {[...entered].reverse().map((r) => (
+                  <tr key={r.lockSha256} className="border-b border-hairline">
+                    <td className="py-2 pe-3">
+                      <Link to={`/v/${r.variantId}/reveal`} className="text-ink hover:text-verified">
+                        <Mono className="text-code-sm">{r.variantId}</Mono>
+                      </Link>
+                    </td>
+                    <td className="py-2 pe-3">
+                      <ClassTag cls={r.predictedClass} />
+                    </td>
+                    <td className="py-2 pe-3">
+                      <ClassTag cls={r.real.class} /> {r.real.score != null && <Mono className="text-code-sm text-ink-muted">{score(r.real.score)}</Mono>}
+                    </td>
+                    <td className="py-2 pe-3 text-ink">{s.reveal.outcome[r.outcome]}</td>
+                    <td className="py-2 pe-3">
+                      <Mono className="text-code-sm text-ink-muted">{dateTime(r.revealedAt).slice(0, 10)}</Mono>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-4">
+            <Button variant="secondary" onClick={download}>
+              <Icon name="download" />
+              {s.loop.download}
+            </Button>
+            <span className="font-sans text-label-md text-ink-muted">{s.loop.downloadNote}</span>
+          </div>
+        </>
+      )}
+
+      <div className="mt-8 grid gap-8 md:grid-cols-[minmax(0,1fr)_16rem]">
+        <div>
+          <Label className="mb-3">{s.loop.howTitle}</Label>
+          <ol className="border-t border-hairline">
+            {s.loop.how.map((step, i) => (
+              <li key={i} className="grid grid-cols-[2rem_1fr] gap-2 border-b border-hairline py-2.5 font-sans text-body-sm text-ink">
+                <Mono className="text-code-sm text-ink-muted">{String(i + 1).padStart(2, "0")}</Mono>
+                <span>{step}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div>
+          <Label className="mb-3">{s.loop.versions}</Label>
+          {meta.data && (
+            <div className="border border-ink bg-surface p-3">
+              <div className="flex items-center justify-between gap-2">
+                <Mono className="text-code-md font-semibold text-ink">{meta.data.model.version}</Mono>
+                <span className="border border-verified px-1.5 font-sans text-label-sm font-semibold uppercase text-verified">{s.loop.live}</span>
+              </div>
+              <p className="mt-2 font-sans text-body-sm text-ink-muted">{s.loop.v1(meta.data.model.missenseN, meta.data.model.trainExons.length)}</p>
+            </div>
+          )}
+          <p className="mt-2 border border-dashed border-hairline-strong p-3 font-sans text-body-sm text-ink-muted">{s.loop.noNew}</p>
+        </div>
+      </div>
     </section>
   );
 }

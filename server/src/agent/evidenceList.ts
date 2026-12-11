@@ -5,6 +5,7 @@
 export type EvidenceKind =
   | "variant"
   | "split"
+  | "region"
   | "clinvar"
   | "gnomad"
   | "alphamissense"

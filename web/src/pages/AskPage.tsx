@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 
 import { AgentProgress } from "../components/AgentProgress";
 import { Button, Chip, cx, ErrorBox, Icon, Label, Mono, PageTitle, SectionHead } from "../components/ui";
-import { getVariants } from "../lib/api";
+import { getMeta, getOpenExamples, getVariants } from "../lib/api";
 import { EXAMPLES } from "../lib/config";
 import { shortC, shortP } from "../lib/format";
 import { useI18n } from "../lib/i18n";
@@ -11,7 +11,7 @@ import { getApiKey, getPubmed, getStrengths, setPubmed } from "../lib/storage";
 import type { Decline, VariantSummary } from "../lib/types";
 import { useAsync } from "../lib/useAsync";
 import { usePlanRunner } from "../lib/usePlanRunner";
-import { useRandomHidden } from "./HomePage";
+import { useRandomHidden, useRandomOpen } from "./HomePage";
 
 const norm = (x: string) => x.trim().replace(/^BRCA1[\s:]+/i, "").replace(/^NM_007294\.\d+:/i, "").replace(/^NP_009225\.\d+:/i, "").replace(/^chr/i, "").toLowerCase();
 
@@ -27,6 +27,9 @@ export function AskPage() {
   const list = useAsync(getVariants, []);
   const runner = usePlanRunner();
   const random = useRandomHidden();
+  const randomNew = useRandomOpen();
+  const openEx = useAsync(getOpenExamples, []);
+  const meta = useAsync(getMeta, []);
   const [q, setQ] = useState("");
   const [decline, setDecline] = useState<Decline | null>(null);
   const [pubmed, setPub] = useState(getPubmed);
@@ -83,8 +86,13 @@ export function AskPage() {
           {s.ask.noPersonalData}
         </p>
         {!hasKey && <p className="mt-1 ps-6 font-sans text-body-sm text-ink-muted">{s.ask.freeTextNeedsKey}</p>}
+        {meta.data && <p className="mt-1 ps-6 font-sans text-body-sm text-ink-muted">{s.ask.scope(num(meta.data.split.train + meta.data.split.test), num(meta.data.open.n))}</p>}
 
         <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 border-y border-hairline py-3 font-sans text-body-sm text-ink">
+          <Button variant="secondary" onClick={() => void randomNew.go()} disabled={randomNew.busy}>
+            <Icon name="science" />
+            {s.ask.randomOpen}
+          </Button>
           <Button variant="secondary" onClick={() => void random.go()} disabled={random.busy}>
             <Icon name="shuffle" />
             {s.ask.random}
@@ -144,20 +152,17 @@ export function AskPage() {
         )}
       </section>
 
-      {examples.length > 0 && (
+      {openEx.data && openEx.data.examples.length > 0 && (
         <section className="mt-12">
+          <SectionHead title={s.ask.examplesOpen} />
+          <ExampleGrid items={openEx.data.examples} onPick={open} cols="lg:grid-cols-4" tested={meta.data?.testedExons} />
+        </section>
+      )}
+
+      {examples.length > 0 && (
+        <section className="mt-10">
           <SectionHead title={s.ask.examples} />
-          <div className="grid gap-px border border-hairline bg-hairline sm:grid-cols-2 lg:grid-cols-5">
-            {examples.map((v) => (
-              <button key={v.id} type="button" onClick={() => open(v.id)} className="bg-surface p-4 text-start hover:bg-canvas">
-                <Mono className="block text-code-md font-semibold text-ink">{shortC(v.hgvs_c)}</Mono>
-                <Mono className="block text-code-sm text-ink-muted">{shortP(v.hgvs_p) ?? "—"}</Mono>
-                <span className="mt-2 block font-sans text-label-md text-ink-muted">
-                  {s.labels.types[v.type] ?? v.type} · exon {v.exon}
-                </span>
-              </button>
-            ))}
-          </div>
+          <ExampleGrid items={examples} onPick={open} cols="lg:grid-cols-5" />
         </section>
       )}
 
@@ -209,6 +214,29 @@ export function AskPage() {
           </table>
         </div>
       </section>
+    </div>
+  );
+}
+
+function ExampleGrid({ items, onPick, cols, tested }: { items: VariantSummary[]; onPick: (id: string) => void; cols: string; tested?: number[] }) {
+  const { s } = useI18n();
+  return (
+    <div className={`grid gap-px border border-hairline bg-hairline sm:grid-cols-2 ${cols}`}>
+      {items.map((v) => (
+        <button key={v.id} type="button" onClick={() => onPick(v.id)} className="bg-surface p-4 text-start hover:bg-canvas">
+          <Mono className="block text-code-md font-semibold text-ink">{shortC(v.hgvs_c)}</Mono>
+          <Mono className="block text-code-sm text-ink-muted">{shortP(v.hgvs_p) ?? "—"}</Mono>
+          <span className="mt-2 block font-sans text-label-md text-ink-muted">
+            {s.labels.types[v.type] ?? v.type} · exon {v.exon}
+          </span>
+          {tested && !tested.includes(v.exon) && (
+            <span className="mt-1 inline-flex items-center gap-1 font-sans text-label-sm uppercase text-attention-ink">
+              <Icon name="warning" className="text-[14px]!" />
+              {s.case.outsideBadge}
+            </span>
+          )}
+        </button>
+      ))}
     </div>
   );
 }

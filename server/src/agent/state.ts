@@ -25,7 +25,7 @@ export interface TraceStep {
 }
 
 export interface Decline {
-  reason: "empty" | "too_long" | "personal_data" | "injection" | "other_gene" | "not_in_dataset" | "ambiguous" | "no_identifier";
+  reason: "empty" | "too_long" | "personal_data" | "injection" | "other_gene" | "not_in_dataset" | "unsupported_kind" | "ambiguous" | "no_identifier";
   message: string;
   candidates?: { id: string; hgvs_c: string; hgvs_p: string | null }[];
 }

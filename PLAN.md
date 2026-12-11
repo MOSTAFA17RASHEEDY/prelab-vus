@@ -273,6 +273,58 @@ Pages:
 
 ---
 
+## Phase 7b — New variants, a visible virtual experiment, real lab results, a better model
+
+Added after Phase 7, at the owner's request. The main user of PreLab is a lab
+or doctor with a variant **nobody has tested**. Phases 0–7 only accepted the
+3,893 variants of the 2018 SGE study.
+
+**A. Accept new variants (never tested in a lab).**
+- Offline: `scripts/build_open.py` lists **every single-letter change (SNV)**
+  in the BRCA1 coding sequence and in the intron edges (±30 bases, the same
+  window as the SGE data), maps each one with the tested `transcript.py`, and
+  joins AlphaMissense / ClinVar / gnomAD. Variants already in the SGE data are
+  left out. Output: `server/data/variants_open.json` (`split: "open"`, no lab result).
+- Not covered (said clearly in the app): insertions/deletions, UTRs, deep introns.
+- **Region honesty:** the model learned only from the 13 exons the lab tested.
+  Outside them the prediction is an **extrapolation**: it gets a caveat, the
+  UI shows "outside the tested exons", and no benchmark accuracy is claimed there.
+- **Sealed predictions must not change:** results for the 3,893 SGE variants
+  stay byte-identical (a test checks this against `sealed_predictions.json`).
+
+**B. Watch the virtual experiment, step by step.**
+- `GET /api/run/:id`: the same deterministic prediction, explained as steps:
+  input → region check → the real lab results of similar **training**
+  variants (same AlphaMissense bin, or same variant type for the rules) →
+  the model's probability curve → the predicted score range → result.
+- Only training data is shown as "similar variants"; hidden test results never appear.
+- UI: steps appear one by one (all at once with reduced motion), with the
+  neighbours' lab scores drawn on the score scale and the model curve chart.
+
+**C. Enter a real lab result.**
+- For a variant with no lab result in PreLab: lock first, then enter the lab's
+  score (SGE scale; the class comes from the MaveDB cut-offs) or the class only.
+- Compared in the browser with the shared `compare()`; write-once; stored in
+  `localStorage` only; labelled "entered by you, not checked by PreLab".
+  Variant ID and numbers only: no free-text notes (no personal data).
+
+**D. Improve the model with new lab results.**
+- Browser: export the entered results as JSON (no personal data).
+- Offline: `scripts/retrain.py --results <file>` fits a **new version**
+  (`calib-v2`, …) with the same method on train + the new results, and writes
+  a before/after report (cross-validation and the sealed test exons).
+- Fairness guards: results in the 4 sealed test exons are refused for training
+  (they would leak into the benchmark); results for variants that already have
+  a 2018 lab result are refused.
+- The live model is **not** replaced automatically: a person reads the report
+  and decides. `calib-v1` and its seal stay as they are.
+
+**Done when:** a new variant can be predicted, its virtual experiment watched,
+locked, compared with an entered lab result, exported, and used by
+`retrain.py` to produce a reported `calib-v2` (in tests, with a test fixture).
+
+---
+
 ## Phase 8 — Deploy to Vercel (free Hobby)
 
 - `vercel.json` with Services: `web/` static, `server/` Express under `/api`.
@@ -927,3 +979,59 @@ green `#1f6f5c` failed the chroma check, so the chart uses `#0f7a5c`.
 
 **Run locally:** `cd server && npm run dev` (port 4310), then
 `cd web && npm run dev` and open http://localhost:5173.
+
+### Phase 7b — 2026-12-11 — New variants, watch the virtual run, real lab results, retraining ✅
+
+**Why:** the owner's main user is a lab with a variant **nobody has tested**.
+Phases 0–7 only accepted the 3,893 variants of the 2018 SGE study.
+
+**A. Never-tested variants**
+- `scripts/build_open.py` lists every SNV in the CDS and up to ±30 bases into
+  each intron (same window as the SGE data), maps each with `transcript.py`,
+  joins AlphaMissense / ClinVar / gnomAD, and drops the SGE variants.
+  Result: **16,899 variants**, `server/data/variants_open.json` (3.2 MB,
+  compact rows; the server expands them). 1,718 are ClinVar "Uncertain
+  significance". SGE missense + open missense = 12,463 = every AlphaMissense
+  BRCA1 missense SNV (checked in `test_open.py`).
+- Outside the 13 tested exons, every prediction gets an **extrapolation**
+  caveat, a header badge, a critic warning, and **no benchmark accuracy is
+  quoted**. Inside them, no extra caveat.
+- **The seal still holds:** a new test recomputes all 1,197 sealed
+  predictions and checks they are byte-identical to `sealed_predictions.json`.
+- Indels (`c.68_69delAG`) get a clear "SNVs only" answer instead of "not found".
+- New routes: `/api/variants/random-open` (a random ClinVar VUS),
+  `/api/variants/open-examples` (picked by fixed rules, not by hand).
+
+**B. Watch the virtual experiment** (`server/src/sim/explain.ts`, `GET /api/run/:id`)
+- Steps: variant → exon map → real lab results of similar **training**
+  variants (dot plot) → model curve → predicted range → result.
+- Tests prove the "similar variants" are exactly the calibration bin (same
+  count) and their 10–90% range equals the predicted range; for rules, the
+  counts equal the rule's training counts. Hidden test results never appear.
+- UI: steps appear one by one (all at once with reduced motion), replay button.
+
+**C. Enter a real lab result** (tab 03 for never-tested variants)
+- Lock first; then a score on the SGE scale (class from the MaveDB cut-offs)
+  or a class only. Compared in the browser with the shared `compare()`,
+  write-once, localStorage only, labelled "entered by you, not checked".
+  No free-text field.
+
+**D. Improve the model**
+- Accuracy page: list of entered results + "Download for retraining (JSON)".
+- `scripts/retrain.py --results <file>` fits a new version (`calib-v2`, …) with
+  the same method on train + new results, and writes
+  `server/data/models/<v>.json` + `docs/retrain/<v>.md` (before/after on the
+  sealed test exons and cross-validation). It refuses: test-exon results,
+  variants with a 2018 result, class-only results, score/class conflicts,
+  duplicates with different results, unknown IDs; drops unknown fields.
+  It never touches `calibration.json`.
+- Tests: the fitting code reproduces calib-v1 exactly from the same data, and
+  the evaluator reproduces the Phase 3 benchmark (644 predicted, 87.73%).
+  A made-up test fixture (in the test only) checks every refusal.
+- No `calib-v2` exists yet: there are no real new lab results.
+
+**Checks:** server 114 tests pass; Python 26 pass; web `tsc` + `vite build`
+OK. In Chrome: c.4211T>C (exon 12, ClinVar VUS) → 6 steps shown → locked →
+test score 0.12 entered → **Mismatch**, "entered by you". Arabic checked.
+
+**Not checked:** phone width; Gemini key path on the new evidence (same code path).

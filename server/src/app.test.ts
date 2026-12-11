@@ -5,7 +5,7 @@ import { after, before, describe, it } from "node:test";
 import { resetRateLimits } from "./agent/security.js";
 import { app } from "./app.js";
 import { hiddenLabResult } from "./data/hiddenLabels.js";
-import { loadPublicVariants } from "./data/load.js";
+import { loadOpenVariants, loadPublicVariants } from "./data/load.js";
 import { createLock, lockHash } from "./shared/lock.js";
 import type { SimResult } from "./shared/types.js";
 
@@ -83,6 +83,49 @@ describe("API", () => {
   it("evidence endpoint applies the strength setting", async () => {
     const r = await call("/api/evidence", { variantId: hiddenMissense.id, strengths: { ps3: "supporting", bs3: "supporting" } });
     assert.deepEqual(r.json.whatIf.strengths, { ps3: "supporting", bs3: "supporting" });
+  });
+});
+
+describe("Phase 7b: never-tested variants", () => {
+  const openMissense = loadOpenVariants().variants.find((v) => v.type === "missense")!;
+
+  it("meta describes the never-tested set", async () => {
+    const m = (await call("/api/meta")).json;
+    assert.ok(m.open.n > 15000 && m.open.clinvarVus > 0);
+    assert.equal(m.testedExons.length, 13);
+  });
+
+  it("detail and run work for a new variant; the run shows only training lab results", async () => {
+    const one = await call(`/api/variants/${openMissense.id}`, undefined, { "X-Client-Id": "open-1" });
+    assert.equal(one.json.split, "open");
+    assert.equal(one.json.hiddenLabResult, false);
+    const run = (await call(`/api/run/${openMissense.id}`, undefined, { "X-Client-Id": "open-1" })).json;
+    assert.deepEqual(run.steps, ["input", "region", "neighbors", "model", "interval", "result"]);
+    assert.equal(run.neighbors.basis, "am_bin");
+    const hidden = (await call(`/api/run/${hiddenMissense.id}`, undefined, { "X-Client-Id": "open-1" })).json;
+    assert.equal(hidden.neighbors.includesThisVariant, false);
+    const trainScores = new Set(all.filter((v) => v.split === "train").map((v) => v.sge!.score));
+    assert.ok((hidden.neighbors.scores as { s: number }[]).every((x) => trainScores.has(x.s)));
+  });
+
+  it("open examples are picked by rule: ClinVar VUS, outside and inside the tested exons", async () => {
+    const ex = (await call("/api/variants/open-examples")).json.examples as { id: string; why: string; exon: number }[];
+    assert.deepEqual(ex.map((e) => e.why), ["outside_high_am", "outside_low_am", "inside_high_am", "nonsense_outside"]);
+    const m = (await call("/api/meta")).json;
+    assert.ok(!m.testedExons.includes(ex[0]!.exon) && m.testedExons.includes(ex[2]!.exon));
+  });
+
+  it("random-open gives a never-tested ClinVar VUS", async () => {
+    const r = (await call("/api/variants/random-open", undefined, { "X-Client-Id": "open-2" })).json;
+    const v = loadOpenVariants().variants.find((x) => x.id === r.id)!;
+    assert.equal((v.clinvar as { significance: string }).significance, "Uncertain significance");
+  });
+
+  it("reveal refuses a new variant: there is no lab result to show", async () => {
+    const pred = (await call("/api/simulate", { variantId: openMissense.id }, { "X-Client-Id": "open-3" })).json as SimResult;
+    const r = await call("/api/reveal", { lock: await createLock(pred) }, { "X-Client-Id": "open-3" });
+    assert.equal(r.status, 404);
+    assert.equal(r.json.noLabResult, true);
   });
 });
 

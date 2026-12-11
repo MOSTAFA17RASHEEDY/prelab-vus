@@ -1,7 +1,9 @@
 // One number line in lab units (SGE function score). Shows the three class
 // bands (cut-offs from the MaveDB record, served by /api/meta), the PREDICTED
 // range as a dashed bracket, and, after the reveal, the lab score as a solid
-// marker. Numeric axes stay left-to-right in Arabic too.
+// marker. Optional dots: the real lab scores of similar TRAINING variants
+// (the data the prediction was built from), stacked like a dot plot.
+// Numeric axes stay left-to-right in Arabic too.
 
 import { useEffect, useRef, useState } from "react";
 
@@ -11,7 +13,8 @@ import type { Meta, SgeClass } from "../lib/types";
 
 const CLASS_VAR: Record<SgeClass, string> = { FUNC: "var(--color-class-func)", INT: "var(--color-class-int)", LOF: "var(--color-class-lof)" };
 
-function classOf(x: number, meta: Meta): SgeClass {
+/** Lab class of a score under the MaveDB cut-offs served by /api/meta. */
+export function classOf(x: number, meta: Meta): SgeClass {
   for (const c of meta.sgeClasses.classes) {
     const loOk = c.lo === null || (c.lo_incl ? x >= c.lo : x > c.lo);
     const hiOk = c.hi === null || (c.hi_incl ? x <= c.hi : x < c.hi);
@@ -20,7 +23,19 @@ function classOf(x: number, meta: Meta): SgeClass {
   return "FUNC";
 }
 
-export function ScoreScale({ meta, interval, lab }: { meta: Meta; interval: [number, number] | null; lab?: { score: number; cls: SgeClass } | null }) {
+const DOT = 5; // dot diameter + gap, px
+
+export function ScoreScale({
+  meta,
+  interval,
+  lab,
+  dots,
+}: {
+  meta: Meta;
+  interval: [number, number] | null;
+  lab?: { score: number; cls: SgeClass } | null;
+  dots?: { s: number; c: SgeClass }[] | null;
+}) {
   const { s } = useI18n();
   const wrap = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(720);
@@ -42,10 +57,20 @@ export function ScoreScale({ meta, interval, lab }: { meta: Meta; interval: [num
   const x = (v: number) => padL + ((v - lo) / (hi - lo)) * (w - padL - padR);
   const inv = (px: number) => lo + ((px - padL) / (w - padL - padR)) * (hi - lo);
 
-  const H = 150;
+  // Dot plot: snap each score to a DOT-wide column and stack upwards from the axis.
+  const stacks = new Map<number, number>();
+  const placed = (dots ?? []).map((d) => {
+    const col = Math.round((x(d.s) - padL) / DOT);
+    const k = stacks.get(col) ?? 0;
+    stacks.set(col, k + 1);
+    return { ...d, cx: padL + col * DOT, k };
+  });
+  const maxStack = Math.max(0, ...stacks.values());
+
   const bandTop = 34;
-  const bandH = 64;
+  const bandH = Math.max(64, dots?.length ? maxStack * DOT + 30 : 0);
   const axisY = bandTop + bandH;
+  const H = axisY + 52;
   const cuts = meta.sgeClasses.classes.flatMap((c) => [c.lo, c.hi]).filter((v): v is number => v !== null);
   const uniqueCuts = [...new Set(cuts)].sort((a, b) => a - b);
   const ticks: number[] = [];
@@ -101,16 +126,20 @@ export function ScoreScale({ meta, interval, lab }: { meta: Meta; interval: [num
               </text>
             </g>
           ))}
-          {/* PREDICTED range: dashed ochre bracket */}
+          {/* similar training variants: one dot each, class colour, surface ring */}
+          {placed.map((d, i) => (
+            <circle key={i} cx={d.cx} cy={axisY - 4 - d.k * DOT} r={2.25} fill={CLASS_VAR[d.c]} stroke="var(--color-surface)" strokeWidth={0.75} />
+          ))}
+          {/* PREDICTED range: dashed ochre bracket (full height when it frames the dots) */}
           {interval && (
             <g>
               <rect
                 x={x(interval[0])}
-                y={bandTop + 26}
+                y={dots?.length ? bandTop + 24 : bandTop + 26}
                 width={Math.max(2, x(interval[1]) - x(interval[0]))}
-                height={22}
+                height={dots?.length ? bandH - 24 : 22}
                 fill="var(--color-attention)"
-                fillOpacity={0.14}
+                fillOpacity={dots?.length ? 0.06 : 0.14}
                 stroke="var(--color-attention)"
                 strokeDasharray="4 3"
               />

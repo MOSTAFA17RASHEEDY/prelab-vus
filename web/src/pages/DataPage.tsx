@@ -73,6 +73,9 @@ const LIMITS = {
     "The ACMG view is simplified: splicing predictions, PVS1, clinical, family and same-residue evidence are not evaluated.",
     "Training variants' lab results were used to fit the model, so revealing one is not a fair test (the page says so).",
     "Gemini text (when a key is used) is checked by code for citations and numbers, but it is still machine-written language.",
+    "Never-tested variants: single-letter changes (SNVs) in the coding sequence and up to 30 bases into each intron only. No insertions, deletions or UTRs.",
+    "Outside the 13 exons the 2018 lab tested, every prediction is an extrapolation: the model never saw a lab result there, and no accuracy is claimed.",
+    "Lab results you enter are not checked by PreLab. A new model version is made offline by scripts/retrain.py and goes live only if a person decides so.",
   ],
   ar: [
     "جين واحد (BRCA1)، واختبار واحد (SGE)، وأربعة exons اختبار مخفية. لا تعمّم أبعد من ذلك.",
@@ -81,6 +84,9 @@ const LIMITS = {
     "عرض ACMG مبسّط: تنبؤات التضفير وPVS1 والأدلة السريرية والعائلية وأدلة نفس الحمض الأميني غير مُقيّمة.",
     "نتائج متغيرات التدريب استُخدمت في تدريب النموذج، لذلك كشف أحدها ليس اختبارًا عادلًا (والصفحة تقول ذلك).",
     "نص Gemini (عند استخدام مفتاح) يفحصه الكود من حيث الاستشهادات والأرقام، لكنه يبقى لغة مكتوبة آليًا.",
+    "المتغيرات التي لم تُختبر: تغييرات الحرف الواحد (SNV) في الجزء المُشفِّر وحتى 30 قاعدة داخل كل intron فقط. لا إدخال ولا حذف ولا UTR.",
+    "خارج الـ13 exon التي اختبرها معمل 2018، كل توقع استنتاج خارج نطاق التدريب: النموذج لم يرَ نتيجة معملية هناك، ولا ندّعي أي دقة.",
+    "النتائج التي تُدخلها لا يتحقق منها PreLab. النسخة الجديدة من النموذج تُصنع خارج الموقع بالسكربت scripts/retrain.py، ولا تُستخدم إلا إذا قرر إنسان ذلك.",
   ],
 };
 

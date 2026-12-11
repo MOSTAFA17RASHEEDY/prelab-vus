@@ -3,12 +3,16 @@ import { Link, useNavigate } from "react-router-dom";
 
 import { Button, ButtonLink, Hash, Icon, Label, Mono, SectionHead } from "../components/ui";
 import { DISCLAIMER } from "../content/disclaimer";
-import { getAccuracy, randomHidden } from "../lib/api";
+import { getAccuracy, getMeta, randomHidden, randomOpen } from "../lib/api";
 import { REPO_URL } from "../lib/config";
 import { useI18n } from "../lib/i18n";
 import { useAsync } from "../lib/useAsync";
 
-export function useRandomHidden() {
+export const useRandomHidden = () => useRandom(randomHidden);
+/** A random never-tested variant that ClinVar lists as uncertain. */
+export const useRandomOpen = () => useRandom(randomOpen);
+
+function useRandom(pick: () => Promise<{ id: string }>) {
   const nav = useNavigate();
   const [busy, setBusy] = useState(false);
   return {
@@ -16,7 +20,7 @@ export function useRandomHidden() {
     go: async () => {
       setBusy(true);
       try {
-        const { id } = await randomHidden();
+        const { id } = await pick();
         nav(`/v/${id}/plan`);
       } finally {
         setBusy(false);
@@ -29,6 +33,8 @@ export function HomePage() {
   const { s, lang, pct, num } = useI18n();
   const acc = useAsync(getAccuracy, []);
   const random = useRandomHidden();
+  const randomNew = useRandomOpen();
+  const meta = useAsync(getMeta, []);
   const a = acc.data;
 
   return (
@@ -39,7 +45,11 @@ export function HomePage() {
           <h1 className="max-w-3xl font-serif text-[34px] leading-[42px] font-semibold tracking-tight text-ink md:text-[44px] md:leading-[52px]">{s.home.title}</h1>
           <p className="mt-6 max-w-2xl font-serif text-body-lg text-ink-muted">{s.home.lead}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Button onClick={() => void random.go()} disabled={random.busy}>
+            <Button onClick={() => void randomNew.go()} disabled={randomNew.busy}>
+              <Icon name="science" />
+              {s.home.ctaOpen}
+            </Button>
+            <Button variant="secondary" onClick={() => void random.go()} disabled={random.busy}>
               <Icon name="shuffle" />
               {s.home.ctaHidden}
             </Button>
@@ -47,6 +57,7 @@ export function HomePage() {
               {s.home.ctaAsk}
             </ButtonLink>
           </div>
+          {meta.data && <p className="mt-4 max-w-2xl font-sans text-body-sm text-ink-muted">{s.home.openLine(num(meta.data.open.n), num(meta.data.open.clinvarVus))}</p>}
         </div>
 
         <aside className="border border-ink bg-surface p-5">
@@ -82,9 +93,9 @@ export function HomePage() {
         </aside>
       </section>
 
-      <section className="grid border-b border-hairline md:grid-cols-3">
+      <section className="grid border-b border-hairline md:grid-cols-2 lg:grid-cols-4">
         {s.home.steps.map((st, i) => (
-          <div key={st.n} className={i > 0 ? "border-t border-hairline py-8 md:border-t-0 md:border-s md:ps-6" : "py-8 md:pe-6"}>
+          <div key={st.n} className={i > 0 ? "border-t border-hairline py-8 lg:border-t-0 lg:border-s lg:ps-6 md:pe-6" : "py-8 md:pe-6"}>
             <Mono className="text-code-sm text-ink-muted">{st.n}</Mono>
             <h2 className="mt-2 font-serif text-headline-md font-semibold text-ink">{st.title}</h2>
             <p className="mt-2 font-serif text-body-md text-ink-muted">{st.body}</p>

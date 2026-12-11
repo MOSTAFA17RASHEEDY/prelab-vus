@@ -19,6 +19,14 @@ export type VariantType =
   | "utr3"
   | "frameshift";
 
+/**
+ * The 13 exons (MANE numbering) the 2018 SGE lab study tested. The model only
+ * ever learned from lab data in these exons; outside them a prediction is an
+ * extrapolation. Same list as variants_public.json meta.split.sge_exons
+ * (checked in sim.test.ts).
+ */
+export const TESTED_EXONS: readonly number[] = [2, 3, 4, 5, 15, 16, 17, 18, 19, 20, 21, 22, 23];
+
 /** A variant as stored in server/data/variants_public.json. */
 export interface VariantRecord {
   id: string; // GRCh38 "17:pos:ref:alt"
@@ -30,7 +38,8 @@ export interface VariantRecord {
   legacy_exon: number;
   splice_region: boolean;
   aa_pos: number | null;
-  split: "train" | "test";
+  /** train / test = in the 2018 SGE data; open = never tested in a lab (Phase 7b). */
+  split: "train" | "test" | "open";
   am: { score: number; class: string } | null;
   clinvar: unknown;
   gnomad: unknown;

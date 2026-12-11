@@ -13,14 +13,14 @@ import { GeminiClient, GEMINI_MODEL } from "./agent/llm.js";
 import { audit, looksLikeApiKey, rateLimit, type AuditEvent } from "./agent/security.js";
 import type { TraceStep } from "./agent/state.js";
 import { hiddenLabResult } from "./data/hiddenLabels.js";
-import { loadAccuracy, loadCalibration, loadExperiments, loadPublicVariants, loadSgeClasses, publicScoreRange, variantById } from "./data/load.js";
+import { loadAccuracy, loadCalibration, loadExperiments, loadOpenVariants, loadPublicVariants, loadSgeClasses, publicScoreRange, variantById } from "./data/load.js";
 import { canonicalJson } from "./shared/canonical.js";
 import { compare, type RealResult } from "./shared/compare.js";
 import { buildEvidence, type EvidenceVariant } from "./shared/evidence.js";
 import { verifyLock, type LockRecord } from "./shared/lock.js";
 import type { ExperimentId } from "./shared/types.js";
 import { DEFAULT_FUNCTIONAL_STRENGTHS, whatIf, withRealResult, type FunctionalStrengths } from "./shared/worthIt.js";
-import { runExperiment, toSimInput, type VariantRecord } from "./sim/index.js";
+import { TESTED_EXONS, explainRun, runExperiment, toSimInput, type VariantRecord } from "./sim/index.js";
 
 export const app = express();
 app.disable("x-powered-by");
@@ -80,7 +80,7 @@ function parseStrengths(raw: unknown): FunctionalStrengths {
 function requireVariant(id: unknown): VariantRecord {
   if (typeof id !== "string" || id.length > 40) throw new HttpError(400, "variantId is required");
   const v = variantById(id);
-  if (!v) throw new HttpError(404, "This variant is not in the PreLab BRCA1 dataset.");
+  if (!v) throw new HttpError(404, "This variant is not in PreLab's BRCA1 data (single-letter changes in the coding sequence and intron edges).");
   return v;
 }
 
@@ -132,8 +132,48 @@ app.get("/api/variants/random-hidden", limit("variants", 60), (_req, res) => {
   res.json({ id: hidden[Math.floor(Math.random() * hidden.length)]!.id });
 });
 
+/**
+ * Example never-tested variants, picked by fixed rules (never by hand): ClinVar
+ * "Uncertain significance" missense with the highest / lowest AlphaMissense
+ * score outside the tested exons, the highest inside them, and the first
+ * nonsense VUS outside them.
+ */
+app.get("/api/variants/open-examples", (_req, res) => {
+  const vus = openVus();
+  const mis = vus.filter((v) => v.type === "missense" && v.am);
+  const outside = mis.filter((v) => !TESTED_EXONS.includes(v.exon)).sort((a, b) => b.am!.score - a.am!.score || (a.id < b.id ? -1 : 1));
+  const inside = mis.filter((v) => TESTED_EXONS.includes(v.exon)).sort((a, b) => b.am!.score - a.am!.score || (a.id < b.id ? -1 : 1));
+  const nonsense = vus.filter((v) => v.type === "nonsense" && !TESTED_EXONS.includes(v.exon));
+  const pick = [
+    { v: outside[0], why: "outside_high_am" },
+    { v: outside[outside.length - 1], why: "outside_low_am" },
+    { v: inside[0], why: "inside_high_am" },
+    { v: nonsense[0], why: "nonsense_outside" },
+  ].filter((x): x is { v: VariantRecord; why: string } => !!x.v);
+  res.setHeader("Cache-Control", "public, max-age=3600");
+  res.json({ examples: pick.map(({ v, why }) => ({ id: v.id, hgvs_c: v.hgvs_c, hgvs_p: v.hgvs_p, type: v.type, exon: v.exon, hiddenLabResult: false, why })) });
+});
+
+/** A random never-tested variant that ClinVar lists as "Uncertain significance": the real "nobody knows" case. */
+app.get("/api/variants/random-open", limit("variants", 60), (_req, res) => {
+  const vus = openVus();
+  res.json({ id: vus[Math.floor(Math.random() * vus.length)]!.id });
+});
+
 app.get("/api/variants/:id", limit("variants", 60), (req, res) => {
   res.json(publicView(requireVariant(req.params.id)));
+});
+
+let vusCache: VariantRecord[] | undefined;
+function openVus(): VariantRecord[] {
+  return (vusCache ??= loadOpenVariants().variants.filter((v) => (v.clinvar as { significance?: string | null } | null)?.significance === "Uncertain significance"));
+}
+
+/** Watch the virtual experiment: the same deterministic prediction, explained step by step (Phase 7b). */
+app.get("/api/run/:id", limit("variants", 60), (req, res) => {
+  const v = requireVariant(req.params.id);
+  res.setHeader("Cache-Control", "public, max-age=3600");
+  res.json(explainRun(v, loadCalibration(), loadPublicVariants().variants));
 });
 
 /** Small facts the web app needs to draw and explain results. */
@@ -148,6 +188,9 @@ app.get("/api/meta", (_req, res) => {
     publicScoreRange: publicScoreRange(),
     seal: acc.seal,
     split: (meta as { split: unknown }).split,
+    testedExons: TESTED_EXONS,
+    model: { version: loadCalibration().modelVersion, missenseN: loadCalibration().fittedOn.missenseN, trainExons: loadCalibration().fittedOn.trainExons },
+    open: { n: loadOpenVariants().variants.length, clinvarVus: openVus().length, scope: loadOpenVariants().meta.scope },
     llm: { mode: "byok", model: GEMINI_MODEL },
   });
 });
@@ -224,6 +267,7 @@ app.post(
     const expected = runExperiment(lock.prediction.experiment, toSimInput(v), loadCalibration());
     if (canonicalJson(expected) !== canonicalJson(lock.prediction)) throw new HttpError(409, "This locked prediction is not the one PreLab made for this variant, so it cannot be revealed.");
     if (lock.prediction.experiment !== "cell_function_assay") throw new HttpError(400, "There is no lab result for this experiment in the demo data.");
+    if (v.split === "open") throw new HttpError(404, "No lab has tested this variant in PreLab's data. Enter your own lab result instead.", { noLabResult: true });
 
     const lab = v.split === "test" ? hiddenLabResult(v.id) : v.sge;
     if (!lab) throw new HttpError(404, "No lab result is available for this variant.");

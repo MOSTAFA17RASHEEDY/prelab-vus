@@ -10,9 +10,16 @@
 //   everything else               -> ABSTAIN
 
 import { argmaxClass, missenseInterval, missenseProbabilities } from "./calibration.js";
-import { PREDICTED_LABEL, type Calibration, type SimInput, type SimResult, toSimInput } from "./types.js";
+import { PREDICTED_LABEL, TESTED_EXONS, type Calibration, type SimInput, type SimResult, toSimInput } from "./types.js";
 
 export const ABSTAIN_REASON = "no validated simulator for this variant type in this prototype";
+export const EXTRAPOLATION_CAVEAT =
+  "Outside the 13 exons the 2018 lab study tested: the model never saw lab results from this part of BRCA1, so this prediction is an extrapolation and its accuracy here is unknown.";
+
+/** Caveats that depend on where the variant is. Empty for every variant in the SGE data, so sealed predictions are unchanged. */
+function regionCaveats(v: SimInput): string[] {
+  return TESTED_EXONS.includes(v.exon) ? [] : [EXTRAPOLATION_CAVEAT];
+}
 
 const LAST_EXON = 23; // BRCA1 MANE transcript ENST00000357654 has 23 exons
 
@@ -47,6 +54,7 @@ export function cellFunctionAssay(variant: SimInput, cal: Calibration): SimResul
     const probs = missenseProbabilities(cal, v.am.score);
     const cls = argmaxClass(probs);
     const caveats: string[] = [
+      ...regionCaveats(v),
       `Model check on held-out train exons: ${pct(cal.cv.accuracy)} accuracy; it almost never predicts INT (INT recall ${pct(cal.cv.recall.INT ?? 0)}).`,
     ];
     if (v.splice_region) {
@@ -72,7 +80,7 @@ export function cellFunctionAssay(variant: SimInput, cal: Calibration): SimResul
   if (v.type === "nonsense" || v.type === "canonical_splice") {
     const r = cal.rules[v.type];
     const what = v.type === "nonsense" ? "creates a stop codon" : "changes a canonical splice site (intron position ±1 or ±2)";
-    const caveats: string[] = [];
+    const caveats: string[] = regionCaveats(v);
     if (v.type === "nonsense" && v.exon === LAST_EXON) {
       caveats.push("Stop codon in the last exon: the mRNA may escape nonsense-mediated decay, so a shortened protein could be made.");
     }
@@ -102,7 +110,7 @@ export function cellFunctionAssay(variant: SimInput, cal: Calibration): SimResul
       confidence: null,
       classProbabilities: null,
       reason: "Rule: a frameshift changes the reading frame, which usually stops BRCA1 from working.",
-      caveats: ["The SGE data has no frameshift variants, so this rule's accuracy was not measured; no confidence or score range is given."],
+      caveats: [...regionCaveats(v), "The SGE data has no frameshift variants, so this rule's accuracy was not measured; no confidence or score range is given."],
       evidenceIds: [`vartype:${v.id}`, `rule:frameshift@${cal.modelVersion}`],
     };
   }

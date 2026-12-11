@@ -1,6 +1,6 @@
 // One variant = one case file: header, then three steps as tabs
-// (Plan -> Virtual result -> Reveal & compare). The plan lives here so the
-// tabs share it.
+// (Plan -> Virtual experiment -> Reveal & compare, or "Your lab result" for a
+// variant no lab has tested). The plan lives here so the tabs share it.
 
 import { useMemo, useState } from "react";
 import { NavLink, Outlet, useOutletContext, useParams } from "react-router-dom";
@@ -42,15 +42,16 @@ export function CaseLayout() {
   const [variant] = v.data;
 
   const ctx: CaseCtx = { variant, meta: meta!, plan, setPlan: (p) => setPlan({ id, plan: p }), lock, reveal };
+  const labels = variant.split === "open" ? s.case.tabsOpen : s.case.tabs;
   const tabs = [
-    { to: "plan", label: s.case.tabs[0], state: plan ? "done" : null },
-    { to: "result", label: s.case.tabs[1], state: lock ? "locked" : null },
-    { to: "reveal", label: s.case.tabs[2], state: reveal ? "revealed" : null },
+    { to: "plan", label: labels[0], state: plan ? "done" : null },
+    { to: "result", label: labels[1], state: lock ? "locked" : null },
+    { to: "reveal", label: labels[2], state: reveal ? "revealed" : null },
   ];
 
   return (
     <div>
-      <VariantHeader v={variant} />
+      <VariantHeader v={variant} meta={meta!} />
       <nav className="mb-8 grid grid-cols-3 border border-hairline bg-surface">
         {tabs.map((t, i) => (
           <NavLink
@@ -76,9 +77,16 @@ export function CaseLayout() {
   );
 }
 
-function VariantHeader({ v }: { v: VariantDetail }) {
+function VariantHeader({ v, meta }: { v: VariantDetail; meta: Meta }) {
   const { s } = useI18n();
   const cv = v.clinvar;
+  const outside = !meta.testedExons.includes(v.exon);
+  const badge =
+    v.split === "open"
+      ? { icon: "science", text: s.case.openBadge, cls: "border-ink text-ink" }
+      : v.hiddenLabResult
+        ? { icon: "lock", text: s.case.hiddenBadge, cls: "border-ink text-ink" }
+        : { icon: "lock_open", text: s.case.trainBadge, cls: "border-hairline-strong text-ink-muted" };
   return (
     <header className="mb-6 border-b border-hairline pb-6">
       <Label className="mb-2">
@@ -92,10 +100,16 @@ function VariantHeader({ v }: { v: VariantDetail }) {
         <Mono className="text-code-md text-ink-muted">chr{v.id}</Mono>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 font-sans text-label-md">
-        <span className={cx("inline-flex items-center gap-1.5 border px-2 py-0.5 font-semibold uppercase", v.hiddenLabResult ? "border-ink text-ink" : "border-hairline-strong text-ink-muted")}>
-          <Icon name={v.hiddenLabResult ? "lock" : "lock_open"} />
-          {v.hiddenLabResult ? s.case.hiddenBadge : s.case.trainBadge}
+        <span className={cx("inline-flex items-center gap-1.5 border px-2 py-0.5 font-semibold uppercase", badge.cls)}>
+          <Icon name={badge.icon} />
+          {badge.text}
         </span>
+        {outside && (
+          <span className="inline-flex items-center gap-1.5 border border-dashed border-attention px-2 py-0.5 font-semibold uppercase text-attention-ink">
+            <Icon name="warning" />
+            {s.case.outsideBadge}
+          </span>
+        )}
         <span className="text-ink-muted">
           {s.case.clinvar}:{" "}
           {cv ? (

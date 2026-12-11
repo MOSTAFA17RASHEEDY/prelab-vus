@@ -23,7 +23,7 @@ export interface VariantDetail extends VariantSummary {
   consequence: string;
   splice_region: boolean;
   aa_pos: number | null;
-  split: "train" | "test";
+  split: "train" | "test" | "open";
   am: { score: number; class: string } | null;
   clinvar: { variation_id: string; significance: string | null; review_status: string | null; n_submissions?: number; conditions?: string[] } | null;
   gnomad: { ac: number; an: number; faf95_max: number | null; filters: string[] } | null;
@@ -44,6 +44,9 @@ export interface Meta {
   publicScoreRange: [number, number];
   seal: BenchmarkAccuracy["seal"] & { file: string; committedAt: string };
   split: { rule: string; test_exons: number[]; train_exons: number[]; train: number; test: number };
+  testedExons: number[];
+  model: { version: string; missenseN: number; trainExons: number[] };
+  open: { n: number; clinvarVus: number; scope: string };
   llm: { mode: "byok"; model: string };
 }
 
@@ -107,6 +110,30 @@ export interface PlanResult {
   trace: TraceStep[];
   audit: AuditEvent[];
   llm: { mode: "byok" | "off"; model: string | null; calls: number; keyRejected: boolean };
+}
+
+/** GET /api/run/:id: the virtual experiment, step by step (server/src/sim/explain.ts). */
+export type RunStepKind = "input" | "region" | "neighbors" | "model" | "interval" | "rule" | "no_simulator" | "result";
+export interface ExperimentRun {
+  variantId: string;
+  experiment: "cell_function_assay";
+  modelVersion: string;
+  fittedMissenseN: number;
+  steps: RunStepKind[];
+  input: { type: string; hgvs_c: string; hgvs_p: string | null; exon: number; splice_region: boolean; am: { score: number; class: string } | null; split: VariantDetail["split"] };
+  region: { exon: number; tested: boolean; testedExons: number[]; trainExons: number[] };
+  neighbors: {
+    basis: "am_bin" | "variant_type";
+    amRange: [number, number] | null;
+    type: string | null;
+    n: number;
+    counts: Record<SgeClass, number>;
+    scores: { s: number; c: SgeClass }[];
+    includesThisVariant: boolean;
+    interval: [number, number];
+  } | null;
+  curve: { am: number[]; FUNC: number[]; INT: number[]; LOF: number[] } | null;
+  result: SimResult;
 }
 
 export interface RevealResponse {
