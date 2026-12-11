@@ -7,7 +7,9 @@
   "scripts": {
     "test": "tsx --test \"src/**/*.test.ts\"",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "build": "tsc -p tsconfig.json"
+    "build": "tsc -p tsconfig.json",
+    "seal": "tsx src/bench/seal.ts",
+    "evaluate": "tsx src/bench/evaluate.ts"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
