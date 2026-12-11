@@ -97,25 +97,37 @@ export function ScoreScale({
             const a = x(Math.max(lo, c.lo ?? lo));
             const b = x(Math.min(hi, c.hi ?? hi));
             const label = b - a > 96 ? s.labels.classes[c.code] : c.code;
+            // A band too narrow for its label (INT on a phone) keeps only its
+            // tint: the legend and the cut-off values still name it.
+            const fits = b - a >= 46;
             return (
               <g key={c.code}>
                 <rect x={a} y={bandTop} width={Math.max(0, b - a)} height={bandH} fill={CLASS_VAR[c.code]} opacity={0.09} />
-                <rect x={a + 6} y={bandTop + 8} width={8} height={8} fill={CLASS_VAR[c.code]} />
-                <text x={a + 18} y={bandTop + 16} className="fill-ink font-sans text-[11px] font-semibold uppercase">
-                  {label}
-                </text>
+                {fits && <rect x={a + 6} y={bandTop + 8} width={8} height={8} fill={CLASS_VAR[c.code]} />}
+                {fits && (
+                  <text x={a + 18} y={bandTop + 16} className="fill-ink font-sans text-[11px] font-semibold uppercase">
+                    {label}
+                  </text>
+                )}
               </g>
             );
           })}
           {/* cut-offs */}
-          {uniqueCuts.map((c) => (
-            <g key={c}>
-              <line x1={x(c)} x2={x(c)} y1={bandTop} y2={axisY + 5} stroke="var(--color-ink-muted)" strokeWidth={1} />
-              <text x={x(c)} y={axisY + 30} textAnchor="middle" className="fill-ink-muted font-mono text-[10px]">
-                {c}
-              </text>
-            </g>
-          ))}
+          {uniqueCuts.map((c, i) => {
+            // Two cut-offs closer than one label width: push the labels apart
+            // (left one ends at its line, right one starts at its line).
+            const near = (j: number) => j >= 0 && j < uniqueCuts.length && Math.abs(x(uniqueCuts[j]!) - x(c)) < 44;
+            const anchor = near(i + 1) ? "end" : near(i - 1) ? "start" : "middle";
+            const dx = anchor === "end" ? -2 : anchor === "start" ? 2 : 0;
+            return (
+              <g key={c}>
+                <line x1={x(c)} x2={x(c)} y1={bandTop} y2={axisY + 5} stroke="var(--color-ink-muted)" strokeWidth={1} />
+                <text x={x(c) + dx} y={axisY + 30} textAnchor={anchor} className="fill-ink-muted font-mono text-[10px]">
+                  {c}
+                </text>
+              </g>
+            );
+          })}
           {/* axis */}
           <line x1={padL} x2={w - padR} y1={axisY} y2={axisY} stroke="var(--color-hairline-strong)" />
           {ticks.map((t) => (

@@ -1035,3 +1035,33 @@ OK. In Chrome: c.4211T>C (exon 12, ClinVar VUS) → 6 steps shown → locked →
 test score 0.12 entered → **Mismatch**, "entered by you". Arabic checked.
 
 **Not checked:** phone width; Gemini key path on the new evidence (same code path).
+
+### Phase 8 — 2026-12-11 — Deploy to Vercel (Hobby) ✅ (awaiting OK)
+
+**Live:** https://prelab-vus.vercel.app — Vercel project `prelab-vus`
+(Hobby), connected to the GitHub repo `MOSTAFA17RASHEEDY/prelab-vus`, so
+every push to `master` deploys production.
+
+- **GitHub repo is private for now.** Making it public was blocked by the
+  safety check, so the owner decides that. `REPO_URL` (web/src/lib/config.ts)
+  stays empty until the repo is public; the seal commit hash is shown anyway.
+- `vercel.json` (Services, Beta): `web` (Vite SPA, deep links → index.html)
+  and `api` (Express, `src/app.ts`, `server/data/**` bundled), `/api/*` → api.
+- `.vercelignore`: raw `/data`, `/scripts`, `/docs`, secrets, caches.
+- **No environment variables** on Vercel: no Gemini key, no NCBI key.
+
+**Checks (live URL):**
+- All pages return 200 (deep links too); `/api/health`, `/api/meta`,
+  `/api/run/:id`, `/api/accuracy`, open examples all 200 in 0.3–0.8 s.
+- The full plan for c.4211T>C runs with no key (template report, 16
+  evidence items, extrapolation warning first).
+- `/.env`, `/scripts/…`, `/server/data/…` only return the app page (nothing
+  leaked).
+- **Phone width (390 px)**: no page scrolls sideways; wide tables scroll
+  inside their own box. **Bug fixed:** in the score chart the two cut-off
+  labels and the INT band label overlapped; now they are pushed apart and a
+  too-narrow band keeps only its tint.
+- Footer already says "Non-commercial research prototype. Hosted on Vercel Hobby."
+
+**Not checked:** a Gemini key on the live site (same code path as local);
+a real phone (checked with a 390 px frame in desktop Chrome).
