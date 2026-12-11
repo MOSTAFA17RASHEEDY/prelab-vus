@@ -1,0 +1,29 @@
+{
+  "note": "Concept-level descriptions only: what each experiment measures and what each result means. No protocols, reagents or procedures (PLAN.md ground rule 7).",
+  "experiments": [
+    {
+      "id": "cell_function_assay",
+      "name": "Cell function assay",
+      "whatItMeasures": "Whether BRCA1 still does its job in human cells when the variant is present. Cells need working BRCA1 to grow, so variants that break BRCA1 are lost from the cell population over time. The reference data is a saturation genome editing study that edits the gene in its normal place in the genome (Findlay et al., Nature 2018).",
+      "readoutClasses": [
+        { "class": "FUNC", "label": "functional", "meaning": "BRCA1 works about as well as with the normal sequence." },
+        { "class": "INT", "label": "intermediate", "meaning": "BRCA1 works partly; the result sits between the two cut-offs." },
+        { "class": "LOF", "label": "non-functional", "meaning": "BRCA1 does not work well enough for the cells to keep growing." }
+      ],
+      "whenToUse": "Missense variants and variants expected to stop the protein (nonsense, frameshift). Because it edits the gene in its normal place, it can also show the effect of some splicing changes.",
+      "simulatorAvailable": true
+    },
+    {
+      "id": "rna_splicing_assay",
+      "name": "RNA splicing assay",
+      "whatItMeasures": "Whether the variant changes how the BRCA1 RNA message is cut and joined (spliced), for example by skipping an exon or keeping part of an intron.",
+      "readoutClasses": [
+        { "class": "normal_splicing", "label": "normal splicing", "meaning": "The RNA message is joined as with the normal sequence." },
+        { "class": "partial_aberrant", "label": "partly abnormal", "meaning": "Some, but not all, RNA messages are joined abnormally." },
+        { "class": "aberrant", "label": "abnormal splicing", "meaning": "Most RNA messages are joined abnormally." }
+      ],
+      "whenToUse": "Variants at or near the exon-intron borders (canonical splice sites and the splice region), and intronic or synonymous variants suspected of changing splicing.",
+      "simulatorAvailable": false
+    }
+  ]
+}

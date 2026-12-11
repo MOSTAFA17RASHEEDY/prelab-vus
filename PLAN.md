@@ -721,3 +721,127 @@ full report in `docs/DATA_BUILD_REPORT.md`)
 - One of my own test expectations was wrong (−6 + 4 = −2 is still Likely
   benign). The code was right, and the test was fixed.
 
+### Phase 6 — 2026-12-11 — Agents (LangGraph.js + Gemini BYOK) ✅
+
+**Done** (`server/src/agent/`, `server/src/app.ts`)
+- **Graph** (`graph.ts`): a fixed LangGraph `StateGraph`:
+  `intake → researcher → predictor → designer → virtualExperimenter → critic
+  → writer`.
+  - Intake can stop the run politely.
+  - No agent loop, as approved on 2026-12-10.
+  - The Comparator is not a node. It runs on reveal (human step).
+- **Nodes** (`nodes.ts`). Code decides; the LLM only handles language.
+  - **Intake:**
+    - code resolves the variant (`resolve.ts`: genomic, `c.`, `p.`
+      three- and one-letter names);
+    - the LLM is called **only** for free text, and code still resolves
+      what it returns;
+    - it declines: empty, too long (> 300 characters), personal data
+      (email, phone, date, patient words, VCF text), injection
+      (English and Arabic), other genes, not in data, and ambiguous
+      protein names (it lists the candidates).
+  - **Researcher:** ClinVar, gnomAD and AlphaMissense from the pre-built
+    JSON, plus an optional live PubMed search. PubMed uses E-utilities
+    with a 6 s timeout and a global limit of 3 requests per second,
+    redacts its titles, and the run continues if it fails.
+  - **Predictor:** Phase 5 ACMG points.
+  - **Designer:** code rules pick the experiment, from
+    `server/data/experiments.json` (concepts only, no protocols). The LLM
+    explains the choice in 1–2 sentences, and the checks apply.
+  - **Virtual Experimenter:** the Phase 2 simulators, the sealed benchmark
+    accuracy for the method, the what-if, and a PREDICTED planning chance.
+  - **Critic:** about 8 code warnings, for example: abstained; no
+    simulator for the first choice; training variant; expert ClinVar
+    already exists; ClinVar disagrees with the prediction; not worth it;
+    PVS1 not evaluated; the model never predicts INT. The LLM may only
+    **add** up to 3 warnings, each one checked.
+  - **Writer:** the LLM writes 4–8 sentences. If the check fails, it gets
+    **one retry**, then a template in EN or AR (the template also passes
+    the same checks).
+- **Shared evidence list** (`evidenceList.ts`): every fact gets a short ref
+  (E1, E2, …) and a long ID, which matches `SimResult.evidenceIds`.
+- **Checks on every LLM text** (`checks.ts`). Each sentence:
+  - cites at least one ref that exists;
+  - uses only numbers that are in the evidence it cites (Arabic digits are
+    normalized; names like `BRCA1` or `c.5096G>A` are skipped);
+  - calls the virtual result PREDICTED whenever it cites a prediction;
+  - contains no protocol words and no treatment advice.
+- **BYOK** (`llm.ts`): model `gemini-flash-lite-latest` (same as the
+  Copilot project).
+  - The key comes only from the `X-Gemini-Api-Key` header.
+  - It is sent to Google in the `x-goog-api-key` header, **not in the URL**
+    (the Copilot used `?key=`).
+  - It is never stored, logged or echoed (tested).
+  - If Google refuses the key, later LLM steps are skipped.
+  - With no key, everything still works using templates.
+  - 3 LLM calls per question when a variant name is given; 4 with free text
+    (up to 5 if the writer retries).
+- **API** (`app.ts`, Express 5; `src/server.ts` runs it locally on port 4310):
+  - routes: `/api/health`, `/api/variants`, `/api/variants/random-hidden`,
+    `/api/variants/:id`, `/api/experiments`, `/api/accuracy`,
+    `/api/simulate`, `/api/evidence`, `/api/plan`, `/api/plan/stream`
+    (SSE trace), `/api/reveal`;
+  - lab results never appear in any variant output;
+  - per-client rate limits, and audit events in every response.
+- **Reveal** returns a hidden lab result only for a locked prediction with
+  a valid hash that **equals the server's own prediction** for that
+  variant. A forged and re-hashed lock is refused with 409.
+  - The response includes the comparison and the tier before and after
+    the real PS3/BS3.
+  - Only `data/hiddenLabels.ts` reads `test_labels.json`, and a test
+    checks that no agent file reads it.
+- **Tests:** 92 TS tests pass and `tsc` is clean. They use a fake LLM,
+  with no network:
+  - no key, and free text;
+  - an invented number, retry, then the template;
+  - a missing PREDICTED word, protocol words, an uncited critic warning,
+    and a refused key;
+  - every decline reason;
+  - the resolver forms;
+  - the API: no lab results in the outputs, a malformed key, key never
+    echoed, rate limit, SSE, reveal, and a forged lock.
+
+**Decisions**
+- **No `@langchain/google-genai`.** A plain REST call with a JSON schema is
+  smaller for Vercel and lets the key go in a header.
+- **Free-text questions need a key.** Without one, Intake asks for a
+  variant name.
+- **PubMed is off by default** (request flag `pubmed: true`), so the
+  normal run is deterministic and fast.
+- **The what-if is computed only for the cell function assay.** The PS3/BS3
+  strengths are verified for SGE only, not for RNA assays.
+
+**Live check with a real Gemini key** (`npm run live-check`, run by the
+user in their own shell on 2026-12-11)
+- **The graph ran end to end.**
+  - English, variant ID: 4 Gemini calls.
+  - Arabic, free text: 3 calls.
+  - About 1–5 s per LLM step.
+- **Arabic:** the writer's report passed every check on the first try
+  (8 sentences, all numbers in the cited evidence, PREDICTED labelled).
+- **English:** the writer was refused twice, because a sentence cited a
+  PREDICTED fact without the word PREDICTED. The template was used, as
+  designed. One critic warning was dropped for the same reason.
+- **Real issues found and fixed:**
+  1. **The key format check was too strict.** Newer Google keys can contain
+     a dot, so the check now allows `.` and trims spaces.
+  2. **The retry message was too vague.** It now names the PREDICTED ref.
+     The prompt also says that evidence lines starting with "PREDICTED"
+     need the word.
+  3. **The LLM wrote refs inside the text ("[E1, E12]").**
+     `normalizeCited()` now moves them into `cites`.
+  - Tests: 95 pass.
+- **Second live run** (same day):
+  - Inline refs: gone.
+  - Arabic: the writer passed on the retry (`llm_retry`).
+  - English: still refused twice. Cause: the PREDICTED fact (E13) also
+    held the model's caveats, so a caution sentence about the model's
+    limits had to cite it and then needed the word PREDICTED.
+  - Fixes:
+    4. Caveats are now their own evidence entry (`simcaveat:…`,
+       kind `benchmark`).
+    5. **Number check gap closed.** A number glued to a unit
+       ("62.5percent") or to an Arabic prefix ("و89.4%") was skipped;
+       it is now checked.
+  - Tests: 96 pass.
+

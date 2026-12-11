@@ -26,3 +26,30 @@ export function loadCalibration(): Calibration {
 export function loadPublicVariants(): PublicVariants {
   return (variants ??= readJson<PublicVariants>("variants_public.json"));
 }
+
+// --- Phase 6 -----------------------------------------------------------------
+
+export interface ExperimentInfo {
+  id: "cell_function_assay" | "rna_splicing_assay";
+  name: string;
+  whatItMeasures: string;
+  readoutClasses: { class: string; label: string; meaning: string }[];
+  whenToUse: string;
+  simulatorAvailable: boolean;
+}
+
+let experiments: ExperimentInfo[] | undefined;
+export function loadExperiments(): ExperimentInfo[] {
+  return (experiments ??= readJson<{ experiments: ExperimentInfo[] }>("experiments.json").experiments);
+}
+
+let accuracy: import("../shared/record.js").BenchmarkAccuracy & Record<string, unknown> | undefined;
+export function loadAccuracy() {
+  return (accuracy ??= readJson<NonNullable<typeof accuracy>>("accuracy.json"));
+}
+
+let index: Map<string, VariantRecord> | undefined;
+export function variantById(id: string): VariantRecord | undefined {
+  index ??= new Map(loadPublicVariants().variants.map((v) => [v.id, v]));
+  return index.get(id);
+}
