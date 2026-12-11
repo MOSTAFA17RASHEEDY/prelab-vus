@@ -12,7 +12,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { loadPublicVariants } from "../data/load.js";
-import { sha256Hex } from "../lib/canonical.js";
+import { sha256Hex } from "../lib/nodeHash.js";
 import { SGE_CLASSES, type SgeClass, type SimResult, type VariantRecord } from "../sim/types.js";
 import { ACCURACY_FILE, DATA_DIR, REPO_ROOT, SEALED_FILE, SEAL_MD } from "./paths.js";
 

@@ -1,7 +1,10 @@
-// Types shared by the virtual-experiment simulators (PLAN.md Phase 2).
+// Types for the virtual-experiment simulators (PLAN.md Phase 2).
+// Result types live in ../shared/types.ts (also used by the browser).
 
-export type SgeClass = "FUNC" | "INT" | "LOF";
-export const SGE_CLASSES: readonly SgeClass[] = ["FUNC", "INT", "LOF"] as const;
+import type { SgeClass } from "../shared/types.js";
+
+export { SGE_CLASSES, PREDICTED_LABEL } from "../shared/types.js";
+export type { SgeClass, ExperimentId, SimResult } from "../shared/types.js";
 
 export type VariantType =
   | "missense"
@@ -61,28 +64,6 @@ export function toSimInput(v: SimInput): SimInput {
     hgvs_p: v.hgvs_p,
     am: v.am ? { score: v.am.score, class: v.am.class } : null,
   };
-}
-
-export type ExperimentId = "cell_function_assay" | "rna_splicing_assay";
-
-export const PREDICTED_LABEL = "PREDICTED — not lab evidence" as const;
-
-export interface SimResult {
-  variantId: string;
-  experiment: ExperimentId;
-  status: "predicted" | "abstained";
-  method: "calibrated_model" | "rule" | "none";
-  predictedClass: SgeClass | null;
-  /** Predicted SGE function score range (lab units, log2 scale; 0 = median synonymous). */
-  predictedScoreInterval: [number, number] | null;
-  /** Calibrated probability of predictedClass; null when it could not be measured. */
-  confidence: number | null;
-  classProbabilities: Record<SgeClass, number> | null;
-  reason: string;
-  caveats: string[];
-  evidenceIds: string[];
-  modelVersion: string;
-  label: typeof PREDICTED_LABEL;
 }
 
 /** Shape of server/data/calibration.json (written by scripts/calibrate.py). */

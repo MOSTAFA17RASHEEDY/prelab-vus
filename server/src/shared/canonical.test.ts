@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { canonicalJson, sha256Hex } from "./canonical.js";
+import { sha256Hex } from "../lib/nodeHash.js";
+import { canonicalJson } from "./canonical.js";
+import { sha256HexAsync } from "./hash.js";
 
 describe("canonicalJson", () => {
   it("ignores key order", () => {
@@ -19,6 +21,11 @@ describe("canonicalJson", () => {
   it("gives a stable SHA-256", () => {
     // sha256 of the UTF-8 bytes of {"a":1}
     assert.equal(sha256Hex(canonicalJson({ a: 1 })), "015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862");
+  });
+
+  it("Web Crypto hash (browser path) equals Node's hash (seal path)", async () => {
+    const text = canonicalJson({ z: [1, "two", null], a: { b: true } });
+    assert.equal(await sha256HexAsync(text), sha256Hex(text));
   });
 
   it("rejects values that are not valid JSON", () => {

@@ -13,7 +13,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { loadCalibration, loadPublicVariants } from "../data/load.js";
-import { canonicalJson, sha256Hex } from "../lib/canonical.js";
+import { sha256Hex } from "../lib/nodeHash.js";
+import { canonicalJson } from "../shared/canonical.js";
 import { cellFunctionAssay } from "../sim/index.js";
 import { DATA_DIR, REPO_ROOT, SEALED_FILE, SEAL_MD } from "./paths.js";
 

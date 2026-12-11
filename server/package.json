@@ -9,7 +9,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "build": "tsc -p tsconfig.json",
     "seal": "tsx src/bench/seal.ts",
-    "evaluate": "tsx src/bench/evaluate.ts"
+    "evaluate": "tsx src/bench/evaluate.ts",
+    "sync-shared": "tsx src/tools/syncShared.ts"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",

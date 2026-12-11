@@ -591,3 +591,59 @@ full report in `docs/DATA_BUILD_REPORT.md`)
   its hash in `SEAL.md` (`bc21a829…`) is the current file. That is the same
   file `calibration.json` was fitted on (`fittedOn.fileSha256`).
 
+### Phase 4 — 2026-12-11 — Lock & Compare engine ✅ (awaiting OK)
+
+**Done** (`server/src/shared/`, copied byte for byte to `web/src/shared/`)
+- `lock.ts`: lock record `{v:1, lockedAt, prediction}` → canonical JSON →
+  SHA-256 with Web Crypto, which works in both the browser and Node.
+  - The hash covers the time, so the lock time cannot be changed later.
+  - `LockStore` keeps locks and reveals in `localStorage`
+    (`prelab.locks.v1`, `prelab.reveals.v1`).
+  - Both are write-once: locking again returns the first lock, and a lock can
+    be revealed only once.
+  - A lock that was edited in storage is refused at reveal time. Unreadable
+    storage is set aside under a `.corrupt.<time>` key, not deleted.
+  - Only results labelled `PREDICTED — not lab evidence` can be locked.
+- `compare.ts`: outcomes on the ordered scale FUNC < INT < LOF:
+  - `match` = same class;
+  - `partial` = one step apart;
+  - `mismatch` = FUNC vs LOF;
+  - `n/a` = the virtual experiment abstained.
+  It also reports `scoreInInterval` when the lab score is known.
+  - Partial and mismatch always list all three triage possibilities, in a
+    fixed order (model / assay / something new), filled with facts:
+    confidence, the method's benchmark accuracy, caveats, score vs. range.
+  - No hidden thresholds rank them, so it shows possibilities, not
+    conclusions.
+- `record.ts`: the accuracy record shows the committed benchmark (from
+  `accuracy.json`) and the visitor's local reveals **side by side, never
+  added together**. `n/a` is not counted in accuracy.
+- `canonical.ts` moved from `lib/` to `shared/`. Node's sync hash is in
+  `lib/nodeHash.ts` (seal/evaluate). Result types moved to `shared/types.ts`;
+  `sim/types.ts` re-exports them.
+- `npm run sync-shared` copies `shared/` to `web/src/shared/`.
+- Tests: 46 in total, all passing, plus a clean `tsc` typecheck. They cover:
+  - **hash stability**: key order does not matter, and the Web Crypto hash
+    equals the Node hash used by the seal;
+  - tamper detection and write-once storage;
+  - every compare outcome and invalid input;
+  - the record against the real `accuracy.json`;
+  - drift: `web/src/shared` must equal `server/src/shared`, and shared files
+    may import only each other.
+- Re-checked the Phase 3 seal after the refactor. `npm run evaluate` still
+  verifies the seal, and its output differs only in `evaluatedAt` (that
+  re-run was not committed).
+
+**Decisions**
+- **Shared code is copied, not imported across packages.** This keeps the
+  two separate `package.json` files (no workspaces), and keeps the Vercel
+  services independent. A test enforces that the copies match.
+- **"Partial" = one step apart on FUNC–INT–LOF.** It is defined by class
+  order only, with no score cut-offs.
+- **The Comparator (Phase 6) will call the same `compare()`.** There is one
+  implementation for the browser and the server.
+
+**Real issues hit**
+- None beyond the refactor. The seal path still uses the same bytes and the
+  same hash.
+
