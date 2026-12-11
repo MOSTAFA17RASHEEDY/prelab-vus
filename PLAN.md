@@ -542,3 +542,52 @@ full report in `docs/DATA_BUILD_REPORT.md`)
   `sealed_predictions.json` and `SEAL.md`, and **commit before** reading
   `test_labels.json`.
 
+### Phase 3 — 2026-12-11 — Sealed benchmark + public accuracy record ✅ (awaiting OK)
+
+**Order (all in git):**
+1. `634c8c2` Phase 2 code and inputs.
+2. `d062a8e` the seal and evaluation code. The metric list was fixed in
+   `SEAL.md` before the reveal.
+3. `1a18d9f` **SEAL**: `server/data/sealed_predictions.json` (1,197
+   predictions, SHA-256 `8546801332ddeb9a3394a269ffc6a3f5d427640db42b5093c668ab10fd8fbbb2`)
+   and `SEAL.md`.
+4. Then `npm run evaluate` → `server/data/accuracy.json`, committed after the seal.
+
+**Results** (full write-up: `docs/BENCHMARK_REPORT.md`)
+- **Overall:** 644 of 1,197 predicted (abstain 46.2%). Accuracy **87.7%**.
+  - LOF sensitivity 94.7%, precision 72.7%.
+  - FUNC sensitivity 92.1%.
+  - **INT never predicted** (35 INT variants).
+- **Missense model:** 86.8%.
+  - Always-FUNC baseline: 81.1%.
+  - AlphaMissense's own classes: 78.0% on the variants it makes a call on.
+  - 80% interval coverage 83.1%. Confidence holds up (90–100% confidence →
+    97.2% correct).
+- **Rules:** nonsense 40/40; canonical splice 37/42.
+- **Missed:** 32 abstained variants are really LOF, 27 of them splice-region.
+  This supports recommending an RNA assay near splice sites.
+- **ClinVar VUS:** 112 in test, 95 predicted, accuracy 71.6% (15% of them
+  are INT).
+
+**Decisions**
+- The seal script refuses to run with uncommitted simulator code or inputs.
+  It never opens `test_labels.json`.
+- The evaluation refuses to run unless the sealed file is committed,
+  unchanged, and matches `SEAL.md` (it checks the file on disk and the
+  committed copy).
+- Canonical JSON (sorted keys, no spaces) + SHA-256 lives in
+  `server/src/lib/canonical.ts`, with tests. Phase 4's browser lock must
+  produce the same bytes.
+- The report states the limits plainly:
+  - the gain over always-FUNC is modest, because test exons are 81% FUNC vs
+    67% in train;
+  - INT is never predicted;
+  - nearly half the variants are abstained on.
+
+**Real issues hit**
+- TypeScript flagged a duplicated `n` key in the VUS block (it would have been
+  silently overwritten). Removed.
+- Note: `variants_public.json` was rebuilt once in Phase 1 (`--join-only`), so
+  its hash in `SEAL.md` (`bc21a829…`) is the current file. That is the same
+  file `calibration.json` was fitted on (`fittedOn.fileSha256`).
+

@@ -1,0 +1,319 @@
+{
+  "benchmark": "BRCA1 SGE (Findlay 2018) hidden test exons",
+  "modelVersion": "calib-v1",
+  "seal": {
+    "file": "server/data/sealed_predictions.json",
+    "sha256": "8546801332ddeb9a3394a269ffc6a3f5d427640db42b5093c668ab10fd8fbbb2",
+    "commit": "1a18d9f9a3ce1d4354af6a1c3df4daa37b2e69aa",
+    "committedAt": "2026-12-11T13:56:58+02:00",
+    "sealedAt": "2026-12-11T11:56:52.711Z"
+  },
+  "evaluatedAt": "2026-12-11T11:57:03.179Z",
+  "overall": {
+    "n": 1197,
+    "predicted": 644,
+    "abstained": 553,
+    "abstain_rate": 0.462,
+    "accuracy": 0.8773,
+    "per_class": {
+      "FUNC": {
+        "n_true": 457,
+        "n_predicted": 446,
+        "sensitivity": 0.9212,
+        "specificity": 0.8663,
+        "precision": 0.9439
+      },
+      "INT": {
+        "n_true": 35,
+        "n_predicted": 0,
+        "sensitivity": 0,
+        "specificity": 1,
+        "precision": null
+      },
+      "LOF": {
+        "n_true": 152,
+        "n_predicted": 198,
+        "sensitivity": 0.9474,
+        "specificity": 0.8902,
+        "precision": 0.7273
+      }
+    },
+    "confusion": {
+      "rows_true_cols_pred": [
+        "FUNC",
+        "INT",
+        "LOF"
+      ],
+      "matrix": [
+        [
+          421,
+          0,
+          36
+        ],
+        [
+          17,
+          0,
+          18
+        ],
+        [
+          8,
+          0,
+          144
+        ]
+      ]
+    },
+    "true_class_counts": {
+      "FUNC": 960,
+      "INT": 53,
+      "LOF": 184
+    }
+  },
+  "by_type": {
+    "canonical_splice": {
+      "n": 42,
+      "predicted": 42,
+      "abstained": 0,
+      "accuracy": 0.881,
+      "true_class_counts": {
+        "FUNC": 1,
+        "INT": 4,
+        "LOF": 37
+      }
+    },
+    "intronic": {
+      "n": 267,
+      "predicted": 0,
+      "abstained": 267,
+      "accuracy": null,
+      "true_class_counts": {
+        "FUNC": 257,
+        "INT": 7,
+        "LOF": 3
+      }
+    },
+    "missense": {
+      "n": 562,
+      "predicted": 562,
+      "abstained": 0,
+      "accuracy": 0.8683,
+      "true_class_counts": {
+        "FUNC": 456,
+        "INT": 31,
+        "LOF": 75
+      }
+    },
+    "nonsense": {
+      "n": 40,
+      "predicted": 40,
+      "abstained": 0,
+      "accuracy": 1,
+      "true_class_counts": {
+        "FUNC": 0,
+        "INT": 0,
+        "LOF": 40
+      }
+    },
+    "splice_region": {
+      "n": 125,
+      "predicted": 0,
+      "abstained": 125,
+      "accuracy": null,
+      "true_class_counts": {
+        "FUNC": 90,
+        "INT": 8,
+        "LOF": 27
+      }
+    },
+    "synonymous": {
+      "n": 161,
+      "predicted": 0,
+      "abstained": 161,
+      "accuracy": null,
+      "true_class_counts": {
+        "FUNC": 156,
+        "INT": 3,
+        "LOF": 2
+      }
+    }
+  },
+  "by_method": {
+    "calibrated_model": {
+      "n": 562,
+      "predicted": 562,
+      "abstained": 0,
+      "accuracy": 0.8683,
+      "true_class_counts": {
+        "FUNC": 456,
+        "INT": 31,
+        "LOF": 75
+      }
+    },
+    "none": {
+      "n": 553,
+      "predicted": 0,
+      "abstained": 553,
+      "accuracy": null,
+      "true_class_counts": {
+        "FUNC": 503,
+        "INT": 18,
+        "LOF": 32
+      }
+    },
+    "rule": {
+      "n": 82,
+      "predicted": 82,
+      "abstained": 0,
+      "accuracy": 0.939,
+      "true_class_counts": {
+        "FUNC": 1,
+        "INT": 4,
+        "LOF": 77
+      }
+    }
+  },
+  "missense": {
+    "n": 562,
+    "interval_coverage": 0.831,
+    "interval_target": 0.8,
+    "brier_score": 0.2037,
+    "log_loss": 0.4005,
+    "confidence_vs_accuracy": [
+      {
+        "confidence_bin": [
+          0.4,
+          0.5
+        ],
+        "n": 32,
+        "mean_confidence": 0.4688,
+        "accuracy": 0.5
+      },
+      {
+        "confidence_bin": [
+          0.5,
+          0.6
+        ],
+        "n": 52,
+        "mean_confidence": 0.5534,
+        "accuracy": 0.5577
+      },
+      {
+        "confidence_bin": [
+          0.6,
+          0.7
+        ],
+        "n": 89,
+        "mean_confidence": 0.6563,
+        "accuracy": 0.764
+      },
+      {
+        "confidence_bin": [
+          0.7,
+          0.8
+        ],
+        "n": 31,
+        "mean_confidence": 0.7564,
+        "accuracy": 0.9032
+      },
+      {
+        "confidence_bin": [
+          0.8,
+          0.9
+        ],
+        "n": 104,
+        "mean_confidence": 0.8568,
+        "accuracy": 0.9615
+      },
+      {
+        "confidence_bin": [
+          0.9,
+          1
+        ],
+        "n": 254,
+        "mean_confidence": 0.9195,
+        "accuracy": 0.9724
+      }
+    ]
+  },
+  "baselines": {
+    "on": "missense test variants predicted by the model",
+    "n": 562,
+    "prelab_model_accuracy": 0.8683,
+    "always_FUNC_accuracy": 0.8114,
+    "alphamissense_own_classes": {
+      "calls": 499,
+      "no_call_ambiguous": 63,
+      "accuracy_on_calls": 0.7796
+    }
+  },
+  "missed_signal": {
+    "abstained_but_LOF": 32,
+    "by_type": {
+      "intronic": 3,
+      "splice_region": 27,
+      "synonymous": 2
+    }
+  },
+  "clinvar_vus": {
+    "n": 112,
+    "predicted": 95,
+    "abstained": 17,
+    "abstain_rate": 0.1518,
+    "accuracy": 0.7158,
+    "per_class": {
+      "FUNC": {
+        "n_true": 72,
+        "n_predicted": 70,
+        "sensitivity": 0.8611,
+        "specificity": 0.6522,
+        "precision": 0.8857
+      },
+      "INT": {
+        "n_true": 15,
+        "n_predicted": 0,
+        "sensitivity": 0,
+        "specificity": 1,
+        "precision": null
+      },
+      "LOF": {
+        "n_true": 8,
+        "n_predicted": 25,
+        "sensitivity": 0.75,
+        "specificity": 0.7816,
+        "precision": 0.24
+      }
+    },
+    "confusion": {
+      "rows_true_cols_pred": [
+        "FUNC",
+        "INT",
+        "LOF"
+      ],
+      "matrix": [
+        [
+          62,
+          0,
+          10
+        ],
+        [
+          6,
+          0,
+          9
+        ],
+        [
+          2,
+          0,
+          6
+        ]
+      ]
+    },
+    "true_class_counts": {
+      "FUNC": 82,
+      "INT": 17,
+      "LOF": 13
+    }
+  },
+  "notes": [
+    "Truth = SGE functional class (Findlay 2018), never ClinVar.",
+    "The virtual result is a prediction; it is never counted as PS3/BS3 lab evidence."
+  ]
+}
