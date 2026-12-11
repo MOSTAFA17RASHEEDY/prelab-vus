@@ -15,6 +15,7 @@ python scripts/build_data.py
 | 5 | `fetch_clinvar.py` | NCBI `variant_summary.txt.gz` (460 MB, resumable, MD5-checked) → BRCA1 GRCh38 rows |
 | 6 | `fetch_gnomad.py` | one gnomAD v4 GraphQL gene query → AF, AF(mid), FAF95 |
 | 7 | `join_split.py` | `server/data/variants_public.json`, `test_labels.json`, `manifest.json` |
+| Phase 2 | `calibrate.py` | `server/data/calibration.json`: the AlphaMissense → SGE class model + rule confidences, fitted on **train only** (run after the build) |
 
 `data/` is gitignored. Only `server/data/*.json` is committed. Licenses: `docs/LICENSES.md`.
 The last report is in `docs/DATA_BUILD_REPORT.md`.

@@ -1,0 +1,17 @@
+{
+  "name": "@prelab/server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "PreLab API: deterministic virtual experiments, evidence, lock/compare, and the agent workflow (BYOK Gemini).",
+  "scripts": {
+    "test": "tsx --test \"src/**/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
+}

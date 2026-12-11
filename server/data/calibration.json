@@ -1,0 +1,377 @@
+{
+  "modelVersion": "calib-v1",
+  "built": "2026-12-11T11:41:22+00:00",
+  "fittedOn": {
+    "split": "train",
+    "file": "server/data/variants_public.json",
+    "fileSha256": "bc21a829c69709b99501fae98eb28d3570d7435948daceb6e396d634c6d121c3",
+    "trainExons": [
+      2,
+      4,
+      5,
+      16,
+      17,
+      19,
+      20,
+      22,
+      23
+    ],
+    "missenseN": 1515
+  },
+  "classes": [
+    "FUNC",
+    "INT",
+    "LOF"
+  ],
+  "missense": {
+    "model": "multinomial_logistic",
+    "feature": "am_score",
+    "referenceClass": "FUNC",
+    "theta": {
+      "INT": [
+        -2.956921820434392,
+        2.147267133326225
+      ],
+      "LOF": [
+        -4.36992931608343,
+        5.518956644986839
+      ]
+    },
+    "scoreInterval": {
+      "coverageTarget": 0.8,
+      "quantiles": [
+        0.1,
+        0.9
+      ],
+      "bins": [
+        {
+          "lo": 0.0459,
+          "hi": 0.09772,
+          "n": 152,
+          "interval": [
+            -0.7954,
+            0.275
+          ]
+        },
+        {
+          "lo": 0.09772,
+          "hi": 0.13308,
+          "n": 151,
+          "interval": [
+            -0.5821,
+            0.2901
+          ]
+        },
+        {
+          "lo": 0.13308,
+          "hi": 0.18652,
+          "n": 152,
+          "interval": [
+            -0.6482,
+            0.2433
+          ]
+        },
+        {
+          "lo": 0.18652,
+          "hi": 0.2636,
+          "n": 151,
+          "interval": [
+            -0.7346,
+            0.2202
+          ]
+        },
+        {
+          "lo": 0.2636,
+          "hi": 0.3929,
+          "n": 150,
+          "interval": [
+            -1.0393,
+            0.1927
+          ]
+        },
+        {
+          "lo": 0.3929,
+          "hi": 0.56512,
+          "n": 153,
+          "interval": [
+            -1.5452,
+            0.1543
+          ]
+        },
+        {
+          "lo": 0.56512,
+          "hi": 0.7598,
+          "n": 151,
+          "interval": [
+            -1.8612,
+            0.1134
+          ]
+        },
+        {
+          "lo": 0.7598,
+          "hi": 0.88408,
+          "n": 152,
+          "interval": [
+            -2.278,
+            0.0124
+          ]
+        },
+        {
+          "lo": 0.88408,
+          "hi": 0.96484,
+          "n": 151,
+          "interval": [
+            -2.8311,
+            -0.1228
+          ]
+        },
+        {
+          "lo": 0.96484,
+          "hi": 0.9994,
+          "n": 152,
+          "interval": [
+            -2.7301,
+            -0.5462
+          ]
+        }
+      ]
+    },
+    "trainClassCounts": {
+      "LOF": 357,
+      "FUNC": 1020,
+      "INT": 138
+    }
+  },
+  "rules": {
+    "nonsense": {
+      "predictedClass": "LOF",
+      "trainN": 98,
+      "trainCounts": {
+        "FUNC": 0,
+        "INT": 2,
+        "LOF": 96
+      },
+      "confidence": 0.9796,
+      "interval": [
+        -2.742,
+        -1.7721
+      ]
+    },
+    "canonical_splice": {
+      "predictedClass": "LOF",
+      "trainN": 101,
+      "trainCounts": {
+        "FUNC": 6,
+        "INT": 4,
+        "LOF": 91
+      },
+      "confidence": 0.901,
+      "interval": [
+        -2.897,
+        -1.3603
+      ]
+    }
+  },
+  "cv": {
+    "method": "leave-one-exon-out over train exons",
+    "n": 1515,
+    "accuracy": 0.7663,
+    "recall": {
+      "FUNC": 0.8814,
+      "INT": 0.0,
+      "LOF": 0.7339
+    },
+    "log_loss": 0.6439,
+    "interval_coverage": 0.7769,
+    "confusion": {
+      "rows_true_cols_pred": [
+        "FUNC",
+        "INT",
+        "LOF"
+      ],
+      "matrix": [
+        [
+          899,
+          0,
+          121
+        ],
+        [
+          98,
+          0,
+          40
+        ],
+        [
+          95,
+          0,
+          262
+        ]
+      ]
+    },
+    "per_exon": [
+      {
+        "exon": 2,
+        "n": 171,
+        "accuracy": 0.7544
+      },
+      {
+        "exon": 4,
+        "n": 171,
+        "accuracy": 0.7076
+      },
+      {
+        "exon": 5,
+        "n": 183,
+        "accuracy": 0.7104
+      },
+      {
+        "exon": 16,
+        "n": 191,
+        "accuracy": 0.7487
+      },
+      {
+        "exon": 17,
+        "n": 164,
+        "accuracy": 0.7866
+      },
+      {
+        "exon": 19,
+        "n": 181,
+        "accuracy": 0.8453
+      },
+      {
+        "exon": 20,
+        "n": 118,
+        "accuracy": 0.6864
+      },
+      {
+        "exon": 22,
+        "n": 133,
+        "accuracy": 0.7744
+      },
+      {
+        "exon": 23,
+        "n": 203,
+        "accuracy": 0.8473
+      }
+    ]
+  },
+  "golden": [
+    {
+      "am_score": 0.0,
+      "probs": {
+        "FUNC": 0.9392927526171003,
+        "INT": 0.04882318882364011,
+        "LOF": 0.01188405855925959
+      },
+      "predictedClass": "FUNC",
+      "interval": [
+        -0.7954,
+        0.275
+      ]
+    },
+    {
+      "am_score": 0.05,
+      "probs": {
+        "FUNC": 0.9306285419264294,
+        "INT": 0.053855349833817796,
+        "LOF": 0.015516108239752921
+      },
+      "predictedClass": "FUNC",
+      "interval": [
+        -0.7954,
+        0.275
+      ]
+    },
+    {
+      "am_score": 0.2,
+      "probs": {
+        "FUNC": 0.8944428356892172,
+        "INT": 0.07143104656648447,
+        "LOF": 0.03412611774429832
+      },
+      "predictedClass": "FUNC",
+      "interval": [
+        -0.7346,
+        0.2202
+      ]
+    },
+    {
+      "am_score": 0.35,
+      "probs": {
+        "FUNC": 0.8350601997109615,
+        "INT": 0.09203100157653143,
+        "LOF": 0.07290879871250713
+      },
+      "predictedClass": "FUNC",
+      "interval": [
+        -1.0393,
+        0.1927
+      ]
+    },
+    {
+      "am_score": 0.5,
+      "probs": {
+        "FUNC": 0.7397069804119725,
+        "INT": 0.11250142425321373,
+        "LOF": 0.14779159533481384
+      },
+      "predictedClass": "FUNC",
+      "interval": [
+        -1.5452,
+        0.1543
+      ]
+    },
+    {
+      "am_score": 0.65,
+      "probs": {
+        "FUNC": 0.5998452220205484,
+        "INT": 0.12589817872062783,
+        "LOF": 0.27425659925882384
+      },
+      "predictedClass": "FUNC",
+      "interval": [
+        -1.8612,
+        0.1134
+      ]
+    },
+    {
+      "am_score": 0.8,
+      "probs": {
+        "FUNC": 0.4280973690080235,
+        "INT": 0.1239951626078433,
+        "LOF": 0.4479074683841333
+      },
+      "predictedClass": "LOF",
+      "interval": [
+        -2.278,
+        0.0124
+      ]
+    },
+    {
+      "am_score": 0.95,
+      "probs": {
+        "FUNC": 0.2635753253578437,
+        "INT": 0.10535347743342471,
+        "LOF": 0.6310711972087315
+      },
+      "predictedClass": "LOF",
+      "interval": [
+        -2.8311,
+        -0.1228
+      ]
+    },
+    {
+      "am_score": 1.0,
+      "probs": {
+        "FUNC": 0.21738496104593738,
+        "INT": 0.09673885280290447,
+        "LOF": 0.6858761861511581
+      },
+      "predictedClass": "LOF",
+      "interval": [
+        -2.7301,
+        -0.5462
+      ]
+    }
+  ]
+}

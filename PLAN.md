@@ -469,3 +469,76 @@ full report in `docs/DATA_BUILD_REPORT.md`)
 - Calibrate AlphaMissense → SGE class on the **train** missense (1,515) only.
 - The LOF rule's evidence (nonsense / canonical splice → LOF) should be
   measured on train and reported. Test results stay sealed until Phase 3.
+
+### Phase 2 — 2026-12-11 — Virtual Experimenter (deterministic core) ✅ (awaiting OK)
+
+**Done**
+- `scripts/calibrate.py` (train split only) → `server/data/calibration.json`, `modelVersion` `calib-v1`.
+  - **Missense model:** 3-class multinomial logistic regression,
+    P(FUNC/INT/LOF | AlphaMissense score). Fitted by Newton-Raphson on 1,515
+    train missense variants. Standard library only, deterministic.
+  - **Score interval:** 10th–90th percentile of SGE scores among train
+    missense variants in the same AlphaMissense-score decile (an "80% interval").
+  - **Rules measured on train:**
+    - nonsense → LOF right for 96 of 98 (confidence 0.980, interval −2.74 to −1.77);
+    - canonical splice → LOF right for 91 of 101 (confidence 0.901).
+  - **Honest check (leave-one-exon-out over the 9 train exons; test still sealed):**
+    - accuracy **76.6%** (always-FUNC baseline = 67.3%);
+    - recall FUNC 88.1%, LOF 73.4%, **INT 0%** (the model never predicts INT);
+    - log loss 0.644;
+    - the 80% interval contains the real score 77.7% of the time.
+  - Writes "golden" input → output examples so the TypeScript code can prove
+    it matches the Python.
+- `server/` package (TypeScript, ES modules, `tsx`, same stack as the Copilot).
+  Tests use Node's built-in runner, so no test library has to be downloaded
+  on the slow link.
+  - `src/sim/cellFunctionAssay.ts`:
+    - missense → calibrated model;
+    - nonsense and canonical splice → LOF rule with the train-measured
+      confidence;
+    - frameshift → LOF rule with `confidence: null` (no SGE data, so not
+      measured);
+    - everything else → ABSTAIN with "no validated simulator for this variant
+      type in this prototype".
+  - `src/sim/rnaSplicingAssay.ts` always abstains.
+  - Every result has the plan's schema, plus `method`, `classProbabilities`
+    and `caveats`. Always labelled `PREDICTED — not lab evidence`.
+  - Evidence IDs: `vartype:<id>`, `am:<id>`, `calib:calib-v1`,
+    `rule:<type>@calib-v1`. These are ready for the agents' evidence list.
+- Tests: 22 TypeScript tests (`npm test` in `server/`), all passing, plus a
+  clean `tsc` typecheck. They cover:
+  - every branch;
+  - the golden examples (match to 1e-12);
+  - train-only fitting;
+  - that `sge` and `clinvar` cannot affect a prediction;
+  - determinism;
+  - a run over all 3,893 public variants.
+
+**Decisions**
+- **The simulator's input type (`SimInput`) has no `sge` or `clinvar` field**,
+  and `toSimInput()` copies fields one by one. So a prediction can never use
+  the lab answer, or ClinVar (circularity risk, see Phase 1).
+- **Predicted class = the most probable class.** With these data the model
+  never picks INT. We report this openly instead of adding a hand-made INT
+  threshold. A tuned threshold would be a new number with no published source.
+- **Start-lost and stop-lost abstain.** The plan's rule list is nonsense,
+  frameshift and canonical splice. All 9 SGE start-lost variants are LOF on
+  train, but adding a rule for them was not in the plan. It could be added
+  later if wanted.
+- **Caveats** (shown as text, they never change the numbers):
+  - a missense variant next to an exon-intron junction (AlphaMissense does
+    not model splicing);
+  - a nonsense variant in the last exon (possible NMD escape).
+- **No published thresholds were needed in Phase 2.** Every number is fitted
+  on train or measured on train, and is stored with its data hash in
+  `calibration.json`.
+
+**Real issues hit**
+- `tsc` strict mode could not infer the type behind a `??=` cache. Fixed by
+  giving it an explicit type.
+
+**Open for Phase 3**
+- Run the simulator on all 1,197 test variants, write
+  `sealed_predictions.json` and `SEAL.md`, and **commit before** reading
+  `test_labels.json`.
+
