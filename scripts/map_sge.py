@@ -20,7 +20,7 @@ import csv
 import re
 from collections import Counter
 
-from common import INTERIM, RAW, log, read_json, utf8_stdout, variant_key, write_json
+from common import INTERIM, OUT, RAW, log, read_json, utf8_stdout, variant_key, write_json
 from transcript import MappingError, Transcript
 
 G_RE = re.compile(r"^NC_000017\.11:g\.(\d+)([ACGT])>([ACGT])$")
@@ -43,6 +43,20 @@ def load_sge_thresholds(score_set: dict) -> list[dict]:
             "mavedb_count": f.get("variantCount"),
         })
     return out
+
+
+def export_sge_classes(score_set: dict, thresholds: list[dict]) -> None:
+    """Small committed copy of the class cut-offs for the web score chart (Phase 7).
+    Values come from the MaveDB record, never typed by hand."""
+    write_json(OUT / "sge_classes.json", {
+        "source": {
+            "urn": score_set.get("urn"),
+            "calibration": "Investigator-provided functional classes",
+            "thresholdSources": "PubMed 30209399 (Findlay et al. 2018)",
+        },
+        "scale": "SGE function score (log2 scale); 0 = median synonymous; more negative = loss of function",
+        "classes": [{k: t[k] for k in ("code", "lo", "hi", "lo_incl", "hi_incl")} for t in thresholds],
+    })
 
 
 def classify(score: float, thresholds: list[dict]) -> str:
@@ -78,6 +92,7 @@ def main() -> dict:
 
     score_set = read_json(RAW / "mavedb" / "score_set.json")
     thresholds = load_sge_thresholds(score_set)
+    export_sge_classes(score_set, thresholds)
     with (RAW / "mavedb" / "variants_data.csv").open(encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
 

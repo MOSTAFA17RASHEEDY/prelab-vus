@@ -53,3 +53,27 @@ export function variantById(id: string): VariantRecord | undefined {
   index ??= new Map(loadPublicVariants().variants.map((v) => [v.id, v]));
   return index.get(id);
 }
+
+export interface SgeClasses {
+  source: { urn: string; calibration: string; thresholdSources: string };
+  scale: string;
+  classes: { code: "FUNC" | "INT" | "LOF"; lo: number | null; hi: number | null; lo_incl: boolean; hi_incl: boolean }[];
+}
+
+let sgeClasses: SgeClasses | undefined;
+/** Class cut-offs exported from the MaveDB record by scripts/map_sge.py (never typed by hand). */
+export function loadSgeClasses(): SgeClasses {
+  return (sgeClasses ??= readJson<SgeClasses>("sge_classes.json"));
+}
+
+/** Min and max of the PUBLIC (training) lab scores: only a display range for the score chart. */
+export function publicScoreRange(): [number, number] {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const v of loadPublicVariants().variants) {
+    if (!v.sge) continue;
+    lo = Math.min(lo, v.sge.score);
+    hi = Math.max(hi, v.sge.score);
+  }
+  return [lo, hi];
+}

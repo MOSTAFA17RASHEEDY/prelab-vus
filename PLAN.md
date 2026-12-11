@@ -845,3 +845,85 @@ user in their own shell on 2026-12-11)
        it is now checked.
   - Tests: 96 pass.
 
+
+### Phase 7 — 2026-12-11 — Web UI (React + Vite + Tailwind v4, EN/AR, RTL) ✅
+
+**What was built** (`web/`, its own `package.json`, no workspaces):
+- Stack like the sibling projects: React 19, react-router 7, Tailwind v4
+  (`@tailwindcss/vite`), Vite 8, TypeScript. Vite proxies `/api` to the
+  local server (port 4310).
+- **Look:** the light "Editorial Scientific Rigor" style of the Genomic
+  Evidence Copilot (paper canvas, ink, 1px hairlines, 0px corners, no
+  shadows; Source Serif 4 / IBM Plex Sans / JetBrains Mono, plus IBM Plex
+  Sans Arabic) and the ACMG tier colours of the Clinical Variant Report
+  Reviewer. PreLab adds one rule of its own: **anything PREDICTED has a
+  dashed ochre frame; real lab results have a solid frame.** No gradients,
+  no emoji, no glow.
+- **Pages (all 8):** Home, Ask, a case file per variant with three tabs
+  (Plan → Virtual result → Reveal & compare), Accuracy, Data & licenses,
+  Settings. The prototype banner and "PREDICTED is never lab evidence"
+  are on every page.
+- **Plan:** live SSE trace of the 7 steps; report sentences with E-ref
+  chips that jump to the evidence list in the margin; recommended
+  experiment (concept text only); "worth it?" table (today / if
+  non-functional / intermediate / functional) and the PREDICTED planning
+  estimate; current ACMG points; warnings; how the plan was made (trace +
+  audit). If the report is in the other language, one click re-runs it.
+- **Virtual result:** class, confidence, lab-score range, class
+  probabilities, reason, caveats, and a score-scale chart (class bands from
+  the MaveDB cut-offs, PREDICTED range dashed). Lock uses the shared
+  `LockStore` in `localStorage` (Web Crypto SHA-256), shows the full hash
+  and re-verifies it. **An abstention can be locked too**; its reveal shows
+  "Not comparable" (honest "no prediction" stays in the record).
+- **Reveal & compare:** `/api/reveal` with the lock → match / partial /
+  mismatch / not comparable, the lab score on the same chart, triage
+  reasons, and the tier before → after with the real PS3/BS3. The browser
+  also writes its own write-once reveal record with the shared `compare()`.
+  Training variants are marked "not a fair test".
+- **Accuracy:** sealed benchmark (accuracy, predicted, abstained, confusion
+  matrix, by type, baselines, missense calibration, ClinVar-VUS subset),
+  seal hash + commit + times. The visitor's own reveals are shown next to
+  it and never merged. (No public repo yet, so the commit is shown as text;
+  set `REPO_URL` in `web/src/lib/config.ts` in Phase 8/9 to make it a link.)
+- **Settings:** Gemini key (localStorage only, show/hide, save, clear),
+  language, PS3/BS3 what-if strengths, PubMed toggle, download or delete
+  this browser's locks and reveals (two-click confirm, no browser dialogs).
+- **EN/AR:** every UI string in both languages; `dir="rtl"` for Arabic.
+  Genomic names, hashes, evidence facts and number axes stay LTR.
+
+**Server changes for the UI:**
+- `GET /api/meta`: model version, SGE class cut-offs, public score range,
+  seal, split. The cut-offs come from a new small file
+  `server/data/sge_classes.json`, **exported by `scripts/map_sge.py` from
+  the MaveDB record** (never typed by hand).
+- Template grammar: "an intronic variant", "1 point". The no-prediction
+  caution no longer says "nothing to lock" (abstentions can be locked).
+
+**Chart colours** (class FUNC/INT/LOF) were checked with the dataviz
+palette validator on the white surface: all checks pass. The Copilot's
+green `#1f6f5c` failed the chroma check, so the chart uses `#0f7a5c`.
+
+**Checks:**
+- Server: 97 tests pass (new: `/api/meta`); `tsc` clean. Python tests pass.
+- Web: `tsc` clean; `vite build` OK (428 kB JS, 132 kB gzip).
+- **End to end in Chrome, both servers running locally, no key:**
+  1. Home → "Try a hidden variant" → plan ran (7 steps, template report).
+  2. `c.134A>T` (hidden): plan → PREDICTED non-functional 62.5% →
+     locked → revealed: **Match** (lab −2.44, inside the range), VUS +3 →
+     Likely pathogenic +7, and it appeared in "Your reveals".
+  3. `c.5193+19A>T` (hidden, intronic): abstained → locked the abstention
+     → revealed: **Not comparable**.
+  4. Arabic: RTL layout, Arabic report after one click.
+  5. Ask: a question with a date of birth was refused (personal data).
+  - No console errors.
+- **Bugs found and fixed while testing:** the plan did not start under
+  React strict mode (dev only); tabs were not highlighted (the variant ID
+  was URL-encoded in links but not in the route); long evidence IDs
+  overflowed; the accuracy sub-line showed predicted/total instead of
+  correct/predicted; numbers flipped in Arabic in two places.
+- **Not checked:** phone width (the browser window could not be resized
+  in this session). Gemini key in the browser (the key path is the same
+  API that `npm run live-check` already tested).
+
+**Run locally:** `cd server && npm run dev` (port 4310), then
+`cd web && npm run dev` and open http://localhost:5173.

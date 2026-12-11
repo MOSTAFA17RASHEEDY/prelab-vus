@@ -36,6 +36,13 @@ describe("API", () => {
     assert.equal(r.json.llm.serverKey, false);
   });
 
+  it("meta gives class cut-offs from the MaveDB export and the seal", async () => {
+    const m = (await call("/api/meta")).json;
+    assert.deepEqual(m.sgeClasses.classes.map((c: { code: string }) => c.code), ["FUNC", "INT", "LOF"]);
+    assert.equal(m.seal.sha256, "8546801332ddeb9a3394a269ffc6a3f5d427640db42b5093c668ab10fd8fbbb2");
+    assert.ok(m.publicScoreRange[0] < m.publicScoreRange[1]);
+  });
+
   it("variant list and detail never include lab results", async () => {
     const list = await call("/api/variants", undefined, { "X-Client-Id": "list" });
     assert.equal(list.json.variants.length, 3893);

@@ -448,7 +448,7 @@ export function codeWarnings(state: PlanStateType): Warning[] {
   const clin = v.clinvar as ClinvarRec | null;
 
   if (lock && lock.status !== "predicted") {
-    w("The virtual cell function assay made no prediction for this variant, so there is nothing to lock or compare yet.", "اختبار وظيفة الخلية الافتراضي لم يعطِ توقعا لهذا المتغير، لذلك لا يوجد شيء للقفل أو المقارنة الآن.", [simRef("cell_function_assay")]);
+    w("The virtual cell function assay made no prediction for this variant, so there is no predicted class to compare with a lab result.", "اختبار وظيفة الخلية الافتراضي لم يعطِ توقعا لهذا المتغير، لذلك لا توجد فئة متوقعة للمقارنة مع نتيجة المعمل.", [simRef("cell_function_assay")]);
   }
   if (!loadExperiments().find((e) => e.id === design.primary)?.simulatorAvailable) {
     w(`The first-choice ${expLabel(design.primary)} has no simulator in this prototype; only the second choice was simulated.`, `الاختيار الأول (${expLabel(design.primary, "ar")}) ليس له محاكي في هذا النموذج الأولي؛ تمت محاكاة الاختيار الثاني فقط.`, [refOf(ev, `rule:design:${design.ruleId}`), refOf(ev, `experiment:${design.primary}`)]);
@@ -524,7 +524,7 @@ export function templateReport(state: PlanStateType): CitedSentence[] {
   };
   const hgvs = `${v.hgvs_c.split(":")[1]}${v.hgvs_p ? ` (${v.hgvs_p.split(":")[1]})` : ""}`;
 
-  add(`This question is about BRCA1 ${hgvs}, a ${typeLabel(v.type)}.`, `السؤال عن المتغير ${hgvs} في جين BRCA1، وهو ${typeLabel(v.type, "ar")}.`, r(`vartype:${v.id}`));
+  add(`This question is about BRCA1 ${hgvs}, ${/^[aeiou]/i.test(typeLabel(v.type)) ? "an" : "a"} ${typeLabel(v.type)}.`, `السؤال عن المتغير ${hgvs} في جين BRCA1، وهو ${typeLabel(v.type, "ar")}.`, r(`vartype:${v.id}`));
 
   const clin = v.clinvar as ClinvarRec | null;
   if (!clin) add("ClinVar has no record of this variant in this build.", "لا يوجد سجل لهذا المتغير في ClinVar في هذه النسخة.", r(`clinvar:${v.id}`));
@@ -533,7 +533,7 @@ export function templateReport(state: PlanStateType): CitedSentence[] {
 
   const acmg = state.acmg!;
   if (acmg.points === null) add("It is common in gnomAD (BA1), which makes it Benign by itself.", "المتغير شائع في gnomAD (BA1)، وهذا وحده يجعله غير ضار (Benign).", r(`acmg:total:${v.id}`));
-  else add(`With the simplified evidence used here, it has ${acmg.points} points: ${tierLabel(acmg.tier)}.`, `مع الأدلة المبسطة المستخدمة هنا، له ${acmg.points} نقاط: ${tierLabel(acmg.tier, "ar")}.`, r(`acmg:total:${v.id}`));
+  else add(`With the simplified evidence used here, it has ${acmg.points} ${Math.abs(acmg.points) === 1 ? "point" : "points"}: ${tierLabel(acmg.tier)}.`, `مع الأدلة المبسطة المستخدمة هنا، له ${acmg.points} نقاط: ${tierLabel(acmg.tier, "ar")}.`, r(`acmg:total:${v.id}`));
 
   const lock = state.lockable;
   if (lock) {

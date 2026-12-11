@@ -1,0 +1,31 @@
+{
+  "source": {
+    "urn": "urn:mavedb:00000097-0-2",
+    "calibration": "Investigator-provided functional classes",
+    "thresholdSources": "PubMed 30209399 (Findlay et al. 2018)"
+  },
+  "scale": "SGE function score (log2 scale); 0 = median synonymous; more negative = loss of function",
+  "classes": [
+    {
+      "code": "FUNC",
+      "lo": -0.748,
+      "hi": null,
+      "lo_incl": true,
+      "hi_incl": false
+    },
+    {
+      "code": "INT",
+      "lo": -1.328,
+      "hi": -0.748,
+      "lo_incl": false,
+      "hi_incl": false
+    },
+    {
+      "code": "LOF",
+      "lo": null,
+      "hi": -1.328,
+      "lo_incl": false,
+      "hi_incl": true
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+/*
+  PreLab design tokens. Base: "Editorial Scientific Rigor" from the Genomic
+  Evidence Copilot (paper canvas, ink, 1px hairlines, 0px corners, no shadows,
+  serif narrative / Plex Sans labels / JetBrains Mono genomic notation).
+  ACMG tier colours: Clinical Variant Report Reviewer DESIGN.md (unchanged).
+  PreLab's own device: anything PREDICTED is framed with a DASHED ochre rule;
+  real lab results use SOLID rules.
+  Chart class colours (class-*) were checked with the dataviz palette
+  validator (light surface #ffffff): all checks pass.
+*/
+@theme {
+  --color-canvas: #f6f7f5;
+  --color-surface: #ffffff;
+  --color-ink: #1a2421;
+  --color-ink-muted: #4a5853;
+  --color-hairline: #dce1dc;
+  --color-hairline-strong: #c9d0c9;
+  --color-verified: #1f6f5c;
+  --color-verified-hover: #165446;
+  --color-attention: #c08a2e;
+  --color-attention-ink: #7a5414;
+  --color-alert: #a6402e;
+
+  --color-class-func: #0f7a5c;
+  --color-class-int: #c08a2e;
+  --color-class-lof: #a6402e;
+
+  --color-acmg-pathogenic: #8c3b2e;
+  --color-acmg-likely-pathogenic: #a85c32;
+  --color-acmg-vus: #6b6470;
+  --color-acmg-likely-benign: #3f6b4a;
+  --color-acmg-benign: #3f6b4a;
+
+  --font-serif: "Source Serif 4", ui-serif, Georgia, serif;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", monospace;
+
+  --text-headline-xl: 34px;
+  --text-headline-xl--line-height: 42px;
+  --text-headline-xl--letter-spacing: -0.02em;
+  --text-headline-lg: 26px;
+  --text-headline-lg--line-height: 34px;
+  --text-headline-lg--letter-spacing: -0.01em;
+  --text-headline-md: 20px;
+  --text-headline-md--line-height: 28px;
+  --text-body-lg: 17px;
+  --text-body-lg--line-height: 28px;
+  --text-body-md: 15px;
+  --text-body-md--line-height: 24px;
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 20px;
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-md: 12px;
+  --text-label-md--line-height: 16px;
+  --text-label-md--letter-spacing: 0.02em;
+  --text-label-sm: 11px;
+  --text-label-sm--line-height: 14px;
+  --text-label-sm--letter-spacing: 0.06em;
+  --text-code-md: 13px;
+  --text-code-md--line-height: 18px;
+  --text-code-sm: 11px;
+  --text-code-sm--line-height: 16px;
+}
+
+/* Arabic: one family for prose and labels; genomic notation stays mono + LTR. */
+html[lang="ar"] {
+  --font-serif: "IBM Plex Sans Arabic", "IBM Plex Sans", ui-sans-serif, sans-serif;
+  --font-sans: "IBM Plex Sans Arabic", "IBM Plex Sans", ui-sans-serif, sans-serif;
+}
+html[lang="ar"] .uppercase {
+  letter-spacing: 0;
+}
+
+html {
+  background: var(--color-canvas);
+}
+body {
+  margin: 0;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-serif);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-verified);
+  outline-offset: 2px;
+}
+
+.material-symbols-outlined {
+  font-family: "Material Symbols Outlined";
+  font-weight: normal;
+  font-style: normal;
+  font-size: 18px;
+  line-height: 1;
+  display: inline-block;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: -3px;
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 20;
+}
+
+/* PREDICTED framing: the one visual rule PreLab adds to the family. */
+.frame-predicted {
+  border: 1px dashed var(--color-attention);
+  background: color-mix(in srgb, var(--color-attention) 5%, var(--color-surface));
+}
+.frame-lab {
+  border: 1px solid var(--color-ink);
+  background: var(--color-surface);
+}
+
+@keyframes prelab-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+.pulse {
+  animation: prelab-pulse 1.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    animation: none;
+  }
+}

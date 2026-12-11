@@ -13,7 +13,7 @@ import { GeminiClient, GEMINI_MODEL } from "./agent/llm.js";
 import { audit, looksLikeApiKey, rateLimit, type AuditEvent } from "./agent/security.js";
 import type { TraceStep } from "./agent/state.js";
 import { hiddenLabResult } from "./data/hiddenLabels.js";
-import { loadAccuracy, loadCalibration, loadExperiments, loadPublicVariants, variantById } from "./data/load.js";
+import { loadAccuracy, loadCalibration, loadExperiments, loadPublicVariants, loadSgeClasses, publicScoreRange, variantById } from "./data/load.js";
 import { canonicalJson } from "./shared/canonical.js";
 import { compare, type RealResult } from "./shared/compare.js";
 import { buildEvidence, type EvidenceVariant } from "./shared/evidence.js";
@@ -134,6 +134,22 @@ app.get("/api/variants/random-hidden", limit("variants", 60), (_req, res) => {
 
 app.get("/api/variants/:id", limit("variants", 60), (req, res) => {
   res.json(publicView(requireVariant(req.params.id)));
+});
+
+/** Small facts the web app needs to draw and explain results. */
+app.get("/api/meta", (_req, res) => {
+  const acc = loadAccuracy();
+  const { meta } = loadPublicVariants();
+  res.setHeader("Cache-Control", "public, max-age=3600");
+  res.json({
+    gene: "BRCA1",
+    modelVersion: loadCalibration().modelVersion,
+    sgeClasses: loadSgeClasses(),
+    publicScoreRange: publicScoreRange(),
+    seal: acc.seal,
+    split: (meta as { split: unknown }).split,
+    llm: { mode: "byok", model: GEMINI_MODEL },
+  });
 });
 
 app.get("/api/experiments", (_req, res) => {
