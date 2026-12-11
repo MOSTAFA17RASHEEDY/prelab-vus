@@ -35,22 +35,43 @@ from §2).
 
 ## 2. AlphaMissense → PP3/BP4 (ClinGen-calibrated) (Phase 5)
 
-Source: Bergquist T, et al. (ClinGen SVI). *Calibration of additional
+Source: Bergquist T, Stenton SL, et al. *Calibration of additional
 computational tools expands ClinGen recommendation options for variant
-classification with ACMG/AMP.* Genet Med 27:101402 (2025).
-doi:10.1016/j.gim.2025.101402. Method follows Pejaver V, et al. AJHG
-109:2163–2177 (2022).
+classification with PP3/BP4 criteria.* Genet Med 27(6):101402 (2025).
+doi:10.1016/j.gim.2025.101402. PMID 40084623. PMC12208618. Method follows
+Pejaver V, et al. AJHG (2022).
 
-| Item | Value | Status |
-|---|---|---|
-| Maximum strength reached (abstract) | Pathogenic up to **Strong**; benign up to **Moderate** | VERIFIED from search-indexed abstract text only. Re-check in the full text. |
-| PP3_Supporting / Moderate / Strong score cut-offs | — | **TODO(verify)**: read Table 1 of the full text. **Do not guess.** |
-| BP4_Supporting / Moderate cut-offs | — | **TODO(verify)** |
-| Score range with no PP3/BP4 (indeterminate) | between the BP4_Supporting and PP3_Supporting cut-offs | **TODO(verify)** |
+Table 1, AlphaMissense row, read in the PMC full text on 2026-12-11:
 
-Note: AlphaMissense's *own* classes (likely benign / ambiguous / likely
-pathogenic, from Cheng et al. 2023) are **not** ACMG evidence. We show them
-only as labels. PP3/BP4 comes only from the calibrated thresholds above.
+| Interval (points) | AlphaMissense score | Used in code as | Status |
+|---|---|---|---|
+| BP4 Strong (−4) | not reached ("–") | — | **VERIFIED** 2026-12-11 |
+| BP4 (−3) | ≤ 0.070 | BP4 Moderate (−2), see note | **VERIFIED** 2026-12-11 |
+| BP4 Moderate (−2) | [0.071, 0.099] | score ≤ 0.099 → BP4 Moderate | **VERIFIED** 2026-12-11 |
+| BP4 Supporting (−1) | [0.100, 0.169] | score ≤ 0.169 → BP4 Supporting | **VERIFIED** 2026-12-11 |
+| Indeterminate (0) | [0.170, 0.791] | no code | **VERIFIED** 2026-12-11 |
+| PP3 Supporting (+1) | [0.792, 0.905] | score ≥ 0.792 → PP3 Supporting | **VERIFIED** 2026-12-11 |
+| PP3 Moderate (+2) | [0.906, 0.971] | score ≥ 0.906 → PP3 Moderate | **VERIFIED** 2026-12-11 |
+| PP3 (+3) | [0.972, 0.989] | PP3 Moderate (+2), see note | **VERIFIED** 2026-12-11 |
+| PP3 Strong (+4) | ≥ 0.990 | score ≥ 0.990 → PP3 Strong | **VERIFIED** 2026-12-11 |
+
+Notes:
+- **±3 intervals → ±2.** The paper reports 3-point intervals "for future
+  editions" of the guidelines. Tavtigian 2020 (§1) has no 3-point level, so
+  we use the next lower level that is in the current framework (Moderate).
+- **Rounding gaps.** The bounds are given to 3 decimals, but AlphaMissense
+  scores have up to 4 (e.g. 0.9898 lies between 0.989 and 0.990). A score
+  between two published bounds gets the **weaker** strength. 24 of the
+  2,077 BRCA1 missense scores fall in such a gap.
+- The paper also confirms that the developer's own AlphaMissense cut-off
+  (0.564) does not reach PP3 Supporting. So AlphaMissense's own classes are
+  shown only as labels, never as ACMG evidence.
+- **ENIGMA difference.** The BRCA1/BRCA2 VCEP (§5) uses BayesDel for
+  PP3/BP4 (BRCA1 PP3 ≥ 0.28, BP4 ≤ 0.15), and only for missense inside
+  clinically important domains. Outside those domains it uses BP1_Strong.
+  We have no BayesDel scores and no verified domain map. So the prototype
+  uses the general ClinGen AlphaMissense calibration and says so in the UI
+  (`evidence.ts` caveat). BP1_Strong is listed as "not evaluated".
 
 ## 3. BRCA1 SGE (Findlay 2018) function classes (Phases 1–3)
 
@@ -73,27 +94,43 @@ counts exactly (2,821 / 249 / 823). See docs/DATA_BUILD_REPORT.md.
 
 ## 4. Functional evidence (PS3/BS3) strength for the what-if calculator (Phase 5)
 
-Sources to read: Brnich SE, et al. *Recommendations for application of the
-functional evidence PS3/BS3 criterion using the ACMG/AMP sequence variant
-interpretation framework.* Genome Med 12:3 (2020). doi:10.1186/s13073-019-0690-2.
-Plus the ClinGen ENIGMA BRCA1/BRCA2 VCEP specification (CSpec), which sets
-how strong evidence from the Findlay SGE assay counts for BRCA1.
+Sources:
+- Brnich SE, et al. *Recommendations for application of the functional
+  evidence PS3/BS3 criterion using the ACMG/AMP sequence variant
+  interpretation framework.* Genome Med 12:3 (2019 Dec 31).
+  doi:10.1186/s13073-019-0690-2. PMID 31892348. PMC6938631.
+- Fayer S, et al. *Closing the gap: Systematic integration of multiplexed
+  functional data resolves variants of uncertain significance in BRCA1, TP53,
+  and PTEN.* AJHG 108(12):2248–2258 (2021). doi:10.1016/j.ajhg.2021.11.001.
+  PMID 34793697. PMC8715144.
 
 | Item | Value | Status |
 |---|---|---|
-| OddsPath → strength mapping | — | **TODO(verify)** (Brnich 2020, Table 2) |
-| Default PS3 / BS3 strength for BRCA1 SGE results | Candidate: **PS3 Strong** for SGE non-functional (OddsPath 52.4), **BS3 Strong** for functional (OddsPath 0.02), INT = no evidence. Found 2026-12-10 in the MaveDB record as the *primary* calibration "Fayer calibration", `thresholdSources` = PubMed 34793697 (Fayer S, et al. *Closing the gap: systematic integration of multiplexed functional data resolves variants of uncertain significance in BRCA1, TP53, and PTEN.* AJHG 2021), method = Brnich 2020. The same record also has IGVF calibrations (PS3/BS3 Strong) and research-only ExCALIBR calibrations. | **TODO(verify)**: confirm in the Fayer 2021 full text and against the ENIGMA VCEP CSpec before Phase 5 uses it |
+| OddsPath → strength (Brnich Table 3) | < 0.053 BS3; < 0.23 BS3_moderate; < 0.48 BS3_supporting; 0.48–2.1 indeterminate; > 2.1 PS3_supporting; > 4.3 PS3_moderate; > 18.7 PS3; > 350 PS3_very_strong. No very strong benign level. | **VERIFIED** 2026-12-11, PMC full text (JATS XML) |
+| BRCA1 SGE (Findlay 2018) OddsPath | Abnormal: 52.4. Normal: 0.02. Based on 209 P/LP and 163 B/LB ClinVar controls; 198/209 and 159/163 assigned correctly. | **VERIFIED** 2026-12-11, Fayer 2021 Results |
+| Default strength (setting) | **PS3 Strong (+4)** for non-functional; **BS3 Strong (−4)** for functional. "These OddsPath values correspond to strong evidence … Thus, we applied PS3 and BS3 evidence codes to BRCA1 variants with functionally abnormal and normal scores." | **VERIFIED** 2026-12-11 |
+| Intermediate (INT) | No PS3/BS3: Fayer applies the codes to abnormal and normal results only | **VERIFIED** 2026-12-11 |
+| Settings allowed | PS3: supporting / moderate / strong / very_strong. BS3: supporting / moderate / strong (Brnich has no very strong benign). | From Brnich Table 3 |
+
+The ENIGMA VCEP paper (§5) assigns functional assay weights in its
+Specifications (Figure 1C, Table 9 in the ClinGen CSpec registry), not in the
+paper text. We did not read the CSpec table. The default therefore follows
+Fayer 2021, and the strength is a user setting.
 
 ## 5. Population frequency (BA1 / BS1 / PM2) for BRCA1 (Phase 5)
 
-Source to read: ClinGen ENIGMA BRCA1/BRCA2 VCEP specification (CSpec registry).
+Source: Parsons MT, de la Hoya M, et al. *Evidence-based recommendations for
+gene-specific ACMG/AMP variant classification from the ClinGen ENIGMA BRCA1
+and BRCA2 Variant Curation Expert Panel.* AJHG 111(9):2044–2058 (2024).
+doi:10.1016/j.ajhg.2024.07.013. PMID 39142283. PMC11393667. Table 1 was read
+in the PMC web page on 2026-12-11 (the publisher blocks the XML).
 
 | Item | Value | Status |
 |---|---|---|
-| BA1 allele-frequency cut-off | — | **TODO(verify)** |
-| BS1 allele-frequency cut-off | — | **TODO(verify)** |
-| PM2 (Supporting) rule | — | **TODO(verify)** |
-| Which AF to use (e.g. filtering AF / popmax / grpmax, and the minimum allele number) | — | **TODO(verify)** |
+| BA1 | stand-alone; "applied for filtering allele frequency ≥0.001" | **VERIFIED** 2026-12-11 |
+| BS1 | "applied at strong for filtering allele frequency ≥0.0001, and supporting for filtering allele frequency ≥0.00002 and < 0.0001" | **VERIFIED** 2026-12-11 |
+| PM2 | Supporting weight; "only applied for a variant when it is absent from relevant population dataset" | **VERIFIED** 2026-12-11 |
+| Which frequency | ENIGMA: filtering allele frequency, with exome/genome and read-depth rules (Appendix G; the curators used gnomAD v2.1 exomes and v3.1). **Our simplification:** gnomAD v4 joint `fafmax.faf95_max`. No frequency code if gnomAD flags the variant (filters) or gives no FAF. PM2 when the variant is not in gnomAD v4 (coverage is not checked). | Simplification, labelled in the UI |
 
 ## 6. Variant consequence definitions (Phase 1) and rule-based LOF (Phase 2)
 
@@ -124,3 +161,7 @@ Caveat to show in the UI: nonsense variants in the last exon or near the
 - 2026-12-10 (Phase 1): SGE class thresholds VERIFIED from the MaveDB record and
   read at build time. SO splice definitions VERIFIED. Fayer 2021 PS3/BS3
   calibration found (TODO(verify)). ClinVar stars section added (TODO(verify)).
+- 2026-12-11 (Phase 5): Bergquist 2025 Table 1 (AlphaMissense), Brnich 2019
+  Table 3, Fayer 2021 BRCA1 OddsPath, and ENIGMA VCEP 2024 BA1/BS1/PM2 read in
+  the PMC full text and VERIFIED. ClinVar stars (§7) stay TODO(verify) and are
+  not used: the app shows the review-status text only.

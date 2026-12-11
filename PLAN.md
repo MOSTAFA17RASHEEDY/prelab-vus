@@ -591,7 +591,7 @@ full report in `docs/DATA_BUILD_REPORT.md`)
   its hash in `SEAL.md` (`bc21a829…`) is the current file. That is the same
   file `calibration.json` was fitted on (`fittedOn.fileSha256`).
 
-### Phase 4 — 2026-12-11 — Lock & Compare engine ✅ (awaiting OK)
+### Phase 4 — 2026-12-11 — Lock & Compare engine ✅
 
 **Done** (`server/src/shared/`, copied byte for byte to `web/src/shared/`)
 - `lock.ts`: lock record `{v:1, lockedAt, prediction}` → canonical JSON →
@@ -646,4 +646,78 @@ full report in `docs/DATA_BUILD_REPORT.md`)
 **Real issues hit**
 - None beyond the refactor. The seal path still uses the same bytes and the
   same hash.
+
+### Phase 5 — 2026-12-11 — Evidence + "Is this experiment worth it?" ✅
+
+**Done** (`server/src/shared/`, synced to `web/src/shared/`)
+- **Published sources read in full text** (NCBI PMC; Europe PMC and the
+  author's site did not respond). All numbers in `docs/SOURCES.md`
+  §2/§4/§5 are now **VERIFIED**:
+  - Bergquist 2025, Table 1: AlphaMissense PP3/BP4 intervals.
+  - Brnich 2019, Table 3: the OddsPath → strength mapping.
+  - Fayer 2021: BRCA1 SGE OddsPath 52.4 / 0.02 → PS3 / BS3 Strong. INT
+    gets no code.
+  - ENIGMA VCEP 2024 (Parsons et al.), Table 1: BA1 FAF ≥ 0.001; BS1 Strong
+    ≥ 0.0001, Supporting ≥ 0.00002; PM2 Supporting only when absent.
+  - The citation details (volume, pages, DOI, PMID) were checked against
+    NCBI esummary.
+- `acmg.ts`: Tavtigian 2020 points (1/2/4/8) and tiers.
+- `evidence.ts`: evidence from existing data.
+  - Frequency (BA1 / BS1 / BS1_Supporting / PM2).
+  - AlphaMissense PP3/BP4 (missense only).
+  - ClinVar shown as the authority, with an `expertReviewed` flag from
+    ClinVar's own review-status text. It **never adds points**, because
+    ENIGMA's ClinVar calls may already use the SGE data: no double counting.
+  - A "not evaluated" list for each variant: PVS1 for null variants,
+    splicing/SpliceAI, clinical data, PS1/PM5, BP1_Strong.
+  - Caveats in plain words.
+- `worthIt.ts`: the what-if gives current points and tier, plus the tier
+  if the real assay is non-functional (+PS3), intermediate (no code) or
+  functional (+BS3).
+  - `worth_it` = at least one possible result changes the tier.
+  - Strengths are a setting. Default PS3 Strong / BS3 Strong (Fayer
+    2021); BS3 very strong is refused (Brnich has none).
+  - **The virtual result never adds PS3/BS3.** It only gives
+    `predictedChanceOfTierChange` (from its class probabilities), as a
+    planning estimate.
+  - `withRealResult()` is the only way to add PS3/BS3. It accepts only a
+    `RealResult`, refuses a PREDICTED result, and refuses to count the same
+    assay twice.
+- **Tests:** 61 TS tests pass, plus 14 Python tests; `tsc` is clean. The
+  new tests cover:
+  - every tier edge;
+  - BA1/BS1/PM2 on real gnomAD records;
+  - every AlphaMissense bound and rounding gap;
+  - tier changes (VUS → LP, LB → B);
+  - "won't move" cases (BA1, weak strengths);
+  - that lab results (`sge`) are never read;
+  - the refusal of PREDICTED results;
+  - running on all 3,893 variants.
+- **On all 3,893 variants** with the default strengths:
+  - tiers: 3,467 VUS, 414 Likely benign, 12 Benign (BA1);
+  - `worth_it` is true for 3,881 and false for the 12 BA1 variants.
+  - This is expected with Strong PS3/BS3 (±4), and fits Fayer 2021, where
+    this assay resolved many BRCA1 VUS. With weaker strengths, many
+    variants become "won't move".
+
+**Decisions**
+- **±3-point Bergquist intervals are used as ±2 (Moderate).** Tavtigian
+  2020 has no 3-point level.
+- **Rounding gaps go weaker.** A score between two rounded published
+  bounds (24 variants) gets the weaker strength, never the stronger.
+- **AlphaMissense instead of BayesDel**, as PLAN.md says. The ENIGMA VCEP
+  itself uses BayesDel inside clinically important domains, and we show
+  that as a caveat. BP1_Strong is not applied: we have no verified domain
+  coordinates, so it is listed as "not evaluated".
+- **Frequency is simplified:** gnomAD v4 joint `faf95_max`. A gnomAD
+  filter flag or a missing FAF means no frequency code. PM2 means "not in
+  gnomAD v4" (coverage is not checked).
+- **ClinVar stars are not shown** (still TODO(verify)). The review-status
+  text is shown as is.
+
+**Real issues hit**
+- The publisher blocks the PMC XML for the ENIGMA and Fayer papers. We read
+  the normal PMC web page instead.
+- One of my own test expectations was wrong (−6 + 4 = −2 is still Likely
+  benign). The code was right, and the test was fixed.
 

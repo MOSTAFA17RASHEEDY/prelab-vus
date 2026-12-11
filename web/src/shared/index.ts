@@ -5,3 +5,6 @@ export * from "./hash.js";
 export * from "./compare.js";
 export * from "./lock.js";
 export * from "./record.js";
+export * from "./acmg.js";
+export * from "./evidence.js";
+export * from "./worthIt.js";
