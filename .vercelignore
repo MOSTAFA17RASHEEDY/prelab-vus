@@ -1,0 +1,23 @@
+# `vercel deploy` uploads the local folder. In the sibling Reviewer project a
+# gitignored file was still uploaded, so this list is the real guard.
+# Leading "/" = only the top-level folder (server/data must still upload).
+
+# Raw downloaded data (licences: never redistributed) and offline scripts
+/data
+/scripts
+/docs
+/SEAL.md
+
+# Secrets (the app is BYOK; none should exist, but never upload one)
+.env
+.env.*
+
+# Build output, caches, tooling
+node_modules
+.git
+web/dist
+server/dist
+__pycache__
+*.py[cod]
+.vercel
+.claude
