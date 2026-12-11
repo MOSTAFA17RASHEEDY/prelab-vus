@@ -362,7 +362,7 @@ locked, compared with an entered lab result, exported, and used by
 (Claude Code: add an entry after every phase: date, what was done,
 decisions, real bugs hit and how they were fixed.)
 
-### Phase 0 — 2026-12-10 — Repo, licenses, guardrails ✅ (awaiting OK)
+### Phase 0 — 2026-12-10 — Repo, licenses, guardrails ✅
 
 **Done**
 - `git init`. Folders `scripts/`, `server/`, `web/`, `docs/`, `data/`. A
@@ -420,7 +420,7 @@ decisions, real bugs hit and how they were fixed.)
 **Follow-up (2026-12-10):** the user fixed git `safe.directory` themselves.
 Phase 0 was approved.
 
-### Phase 1 — 2026-12-10 — Offline data build ✅ (awaiting OK)
+### Phase 1 — 2026-12-10 — Offline data build ✅
 
 **Done** (`scripts/`, Python stdlib only, run `python scripts/build_data.py`;
 full report in `docs/DATA_BUILD_REPORT.md`)
@@ -522,7 +522,7 @@ full report in `docs/DATA_BUILD_REPORT.md`)
 - The LOF rule's evidence (nonsense / canonical splice → LOF) should be
   measured on train and reported. Test results stay sealed until Phase 3.
 
-### Phase 2 — 2026-12-11 — Virtual Experimenter (deterministic core) ✅ (awaiting OK)
+### Phase 2 — 2026-12-11 — Virtual Experimenter (deterministic core) ✅
 
 **Done**
 - `scripts/calibrate.py` (train split only) → `server/data/calibration.json`, `modelVersion` `calib-v1`.
@@ -594,7 +594,7 @@ full report in `docs/DATA_BUILD_REPORT.md`)
   `sealed_predictions.json` and `SEAL.md`, and **commit before** reading
   `test_labels.json`.
 
-### Phase 3 — 2026-12-11 — Sealed benchmark + public accuracy record ✅ (awaiting OK)
+### Phase 3 — 2026-12-11 — Sealed benchmark + public accuracy record ✅
 
 **Order (all in git):**
 1. `634c8c2` Phase 2 code and inputs.
