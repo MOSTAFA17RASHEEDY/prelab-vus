@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "PreLab API: deterministic virtual experiments, evidence, lock/compare, and the agent workflow (BYOK Gemini).",
+  "description": "Foresay API: deterministic virtual experiments, evidence, lock/compare, and the agent workflow (BYOK Gemini).",
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",

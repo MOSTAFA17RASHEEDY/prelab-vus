@@ -1,5 +1,5 @@
 """Phase 7b, part A: every possible single-letter change (SNV) that a lab has NOT
-tested yet, so PreLab can help with a variant nobody knows anything about.
+tested yet, so Foresay can help with a variant nobody knows anything about.
 
     python scripts/build_open.py   ->  server/data/variants_open.json
 
@@ -199,7 +199,7 @@ def build() -> tuple[dict, list[dict]]:
     meta = {
         "gene": "BRCA1", "assembly": "GRCh38", "transcript": pub["meta"]["transcript"], "built": now_iso(),
         "scope": f"every SNV in the CDS and within {INTRON_WINDOW} bases of each exon-intron junction, minus the variants already in the SGE data",
-        "split": "open (no lab result exists in PreLab for these variants)",
+        "split": "open (no lab result exists in Foresay for these variants)",
         "sge_exons": sge_exons, "test_exons": test_exons,
         "inputs": {
             "variants_public.json": sha256_file(OUT / "variants_public.json"),

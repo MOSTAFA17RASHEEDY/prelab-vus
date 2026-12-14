@@ -1,4 +1,4 @@
-// The PreLab workflow nodes (PLAN.md Phase 6). Fixed order, code decides:
+// The Foresay workflow nodes (PLAN.md Phase 6). Fixed order, code decides:
 //   intake (code; LLM only to parse free text) -> researcher (code) ->
 //   predictor (code) -> designer (rules; LLM explains) ->
 //   virtualExperimenter (code) -> critic (code checks; LLM may add warnings) ->
@@ -51,7 +51,7 @@ async function callLlm<T>(ctx: RunContext, node: NodeName, prompt: string, schem
   }
 }
 
-const RULES = `You are one step in PreLab, a research prototype (not for clinical use) about BRCA1 variants.
+const RULES = `You are one step in Foresay, a research prototype (not for clinical use) about BRCA1 variants.
 Rules you must follow:
 - Use ONLY the numbered evidence below. Put the refs you rely on (like "E3") in "cites".
 - Copy numbers exactly as they are written in the evidence. Do not calculate, round or add numbers.
@@ -80,8 +80,8 @@ export async function intake(state: PlanStateType, config?: LangGraphRunnableCon
   const notInData = (q: string) =>
     say(
       lang,
-      `${q} is not in this prototype's data. PreLab covers single-letter DNA changes (SNVs) in the BRCA1 coding sequence and up to 30 bases into each intron (MANE transcript NM_007294.4). Check the name and the reference letter.`,
-      `${q} غير موجود في بيانات هذا النموذج الأولي. PreLab يغطي تغييرات الحرف الواحد (SNV) في الجزء المُشفِّر من BRCA1 وحتى 30 قاعدة داخل كل intron (النسخة NM_007294.4). راجع الاسم والحرف المرجعي.`,
+      `${q} is not in this prototype's data. Foresay covers single-letter DNA changes (SNVs) in the BRCA1 coding sequence and up to 30 bases into each intron (MANE transcript NM_007294.4). Check the name and the reference letter.`,
+      `${q} غير موجود في بيانات هذا النموذج الأولي. Foresay يغطي تغييرات الحرف الواحد (SNV) في الجزء المُشفِّر من BRCA1 وحتى 30 قاعدة داخل كل intron (النسخة NM_007294.4). راجع الاسم والحرف المرجعي.`,
     );
   const unsupported = (q: string) =>
     say(lang, `${q} is an insertion, deletion or duplication. This prototype covers single-letter changes (SNVs) only.`, `${q} هو إدخال أو حذف أو تكرار. هذا النموذج الأولي يغطي تغييرات الحرف الواحد (SNV) فقط.`);
@@ -100,7 +100,7 @@ export async function intake(state: PlanStateType, config?: LangGraphRunnableCon
   const pd = scanForPersonalData(q);
   if (pd.flagged) {
     return stop(
-      { reason: "personal_data", message: say(lang, "Please send variant names only. PreLab does not accept personal or patient information.", "من فضلك أرسل أسماء المتغيرات فقط. PreLab لا يقبل أي بيانات شخصية أو بيانات مرضى.") },
+      { reason: "personal_data", message: say(lang, "Please send variant names only. Foresay does not accept personal or patient information.", "من فضلك أرسل أسماء المتغيرات فقط. Foresay لا يقبل أي بيانات شخصية أو بيانات مرضى.") },
       [audit("security_flag", "blocked", `Input refused: looks like it contains ${pd.matches.join(", ")}.`, "intake")],
     );
   }
@@ -203,7 +203,7 @@ export async function researcher(state: PlanStateType, config?: LangGraphRunnabl
     v.split === "test"
       ? "This variant is in a hidden test exon: its lab result is sealed and was not used to build the model."
       : v.split === "open"
-        ? "This variant was not tested in the 2018 lab study: PreLab has no lab result for it. Only a real experiment can show what it does."
+        ? "This variant was not tested in the 2018 lab study: Foresay has no lab result for it. Only a real experiment can show what it does."
         : "This variant is in a training exon: its lab result is public and was used to fit the model, so a prediction here is not a fair test.",
   );
   if (!TESTED_EXONS.includes(v.exon)) {
@@ -549,7 +549,7 @@ export function templateReport(state: PlanStateType): CitedSentence[] {
 
   add(`This question is about BRCA1 ${hgvs}, ${/^[aeiou]/i.test(typeLabel(v.type)) ? "an" : "a"} ${typeLabel(v.type)}.`, `السؤال عن المتغير ${hgvs} في جين BRCA1، وهو ${typeLabel(v.type, "ar")}.`, r(`vartype:${v.id}`));
 
-  if (v.split === "open") add("No lab has tested this variant in the data PreLab uses, so there is no lab result for it yet.", "لم يختبر أي معمل هذا المتغير في البيانات التي يستخدمها PreLab، لذلك لا توجد نتيجة معملية له حتى الآن.", r(`split:${v.id}`));
+  if (v.split === "open") add("No lab has tested this variant in the data Foresay uses, so there is no lab result for it yet.", "لم يختبر أي معمل هذا المتغير في البيانات التي يستخدمها Foresay، لذلك لا توجد نتيجة معملية له حتى الآن.", r(`split:${v.id}`));
 
   const clin = v.clinvar as ClinvarRec | null;
   if (!clin) add("ClinVar has no record of this variant in this build.", "لا يوجد سجل لهذا المتغير في ClinVar في هذه النسخة.", r(`clinvar:${v.id}`));

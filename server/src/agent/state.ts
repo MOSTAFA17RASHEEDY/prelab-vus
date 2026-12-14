@@ -1,4 +1,4 @@
-// LangGraph state for the PreLab workflow (PLAN.md Phase 6).
+// LangGraph state for the Foresay workflow (PLAN.md Phase 6).
 // The API key and the LLM client are NOT in the state: they travel in the
 // run config (configurable), so they can never be returned to the browser.
 

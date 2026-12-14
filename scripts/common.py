@@ -22,7 +22,7 @@ INTERIM = ROOT / "data" / "interim"  # per-source filtered tables (never committ
 OUT = ROOT / "server" / "data"       # small derived JSON (committed)
 
 # Generic client name: no personal details are sent to any service.
-USER_AGENT = "PreLab-databuild/0.1 (non-commercial research prototype)"
+USER_AGENT = "Foresay-databuild/0.1 (non-commercial research prototype)"
 
 GENE = "BRCA1"
 CHROM = "17"

@@ -5,7 +5,7 @@ export function NotFoundPage() {
     <div>
       <PageTitle eyebrow="404" title="Page not found" />
       <ButtonLink to="/" variant="secondary">
-        PreLab
+        Foresay
       </ButtonLink>
     </div>
   );

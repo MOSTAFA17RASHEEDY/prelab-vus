@@ -1,4 +1,4 @@
-// Everything PreLab keeps lives in THIS browser's localStorage. Nothing is
+// Everything Foresay keeps lives in THIS browser's localStorage. Nothing is
 // stored on the server. The Gemini key is sent only as a request header.
 
 import type { FunctionalStrengths } from "../shared/worthIt.js";

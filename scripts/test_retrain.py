@@ -77,7 +77,7 @@ class RetrainTests(unittest.TestCase):
             rep = run([self._file(d, made_up)], "calib-v2", d / "models", d / "reports")
             self.assertEqual(len(rep["accepted"]), 40)
             reasons = " | ".join(x["reason"] for x in rep["refused"])
-            for needle in ("sealed test exon", "already has a 2018", "class only", "MaveDB cut-offs", "different results", "unknown variant", "not a PreLab variant ID"):
+            for needle in ("sealed test exon", "already has a 2018", "class only", "MaveDB cut-offs", "different results", "unknown variant", "not a Foresay variant ID"):
                 self.assertIn(needle, reasons)
             self.assertTrue(any("patientName" in n for n in rep["notes"]))
             model = json.loads((d / "models" / "calib-v2.json").read_text(encoding="utf-8"))

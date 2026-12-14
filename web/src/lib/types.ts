@@ -1,4 +1,4 @@
-// Response shapes of the PreLab API (server/src/app.ts, server/src/agent/graph.ts).
+// Response shapes of the Foresay API (server/src/app.ts, server/src/agent/graph.ts).
 // Result types shared with the server come from ../shared (an exact copy).
 
 import type { Tier } from "../shared/acmg.js";

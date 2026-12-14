@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 /*
-  PreLab design tokens. Base: "Editorial Scientific Rigor" from the Genomic
+  Foresay design tokens. Base: "Editorial Scientific Rigor" from the Genomic
   Evidence Copilot (paper canvas, ink, 1px hairlines, 0px corners, no shadows,
   serif narrative / Plex Sans labels / JetBrains Mono genomic notation).
   ACMG tier colours: Clinical Variant Report Reviewer DESIGN.md (unchanged).
-  PreLab's own device: anything PREDICTED is framed with a DASHED ochre rule;
+  Foresay's own device: anything PREDICTED is framed with a DASHED ochre rule;
   real lab results use SOLID rules.
   Chart class colours (class-*) were checked with the dataviz palette
   validator (light surface #ffffff): all checks pass.
@@ -103,7 +103,7 @@ body {
   font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 20;
 }
 
-/* PREDICTED framing: the one visual rule PreLab adds to the family. */
+/* PREDICTED framing: the one visual rule Foresay adds to the family. */
 .frame-predicted {
   border: 1px dashed var(--color-attention);
   background: color-mix(in srgb, var(--color-attention) 5%, var(--color-surface));

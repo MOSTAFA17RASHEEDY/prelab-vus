@@ -2,7 +2,7 @@
 
     python scripts/retrain.py --results my-lab-results.json [--results more.json] [--version calib-v2]
 
-Input: one or more files exported from PreLab's Accuracy page ("Download my
+Input: one or more files exported from Foresay's Accuracy page ("Download my
 lab results"). Each result is a variant ID plus a lab score or class: no
 personal data. Unknown fields are dropped and reported.
 
@@ -25,7 +25,7 @@ Reading test_labels.json here is allowed: it happens after the Phase 3 seal,
 for evaluation only, and no test-exon result can enter training.
 
 REFUSALS (a result is not used for training when):
-  * the variant is unknown to PreLab, or already has a 2018 lab result;
+  * the variant is unknown to Foresay, or already has a 2018 lab result;
   * it sits in one of the 4 sealed test exons (it would leak into the benchmark);
   * the class is not FUNC/INT/LOF, or the score is not a number;
   * it has no score on the SGE scale ("class only": another assay may not
@@ -69,7 +69,7 @@ def check_results(files: list[Path], open_by_id: dict, sge_ids: set, test_exons:
     for f in files:
         doc = json.loads(f.read_text(encoding="utf-8"))
         if doc.get("format") != FORMAT or doc.get("version") != 1:
-            raise SystemExit(f"{f.name}: not a PreLab lab-results file (format {FORMAT!r}, version 1)")
+            raise SystemExit(f"{f.name}: not a Foresay lab-results file (format {FORMAT!r}, version 1)")
         for r in doc.get("results", []):
             extra = set(r) - ALLOWED_KEYS
             if extra:
@@ -83,11 +83,11 @@ def check_results(files: list[Path], open_by_id: dict, sge_ids: set, test_exons:
         real = r.get("real") or {}
         why = None
         if not isinstance(vid, str) or not ID_RE.match(vid):
-            why = "not a PreLab variant ID"
+            why = "not a Foresay variant ID"
         elif vid in sge_ids:
             why = "already has a 2018 lab result (SGE data)"
         elif vid not in open_by_id:
-            why = "unknown variant (outside PreLab's scope)"
+            why = "unknown variant (outside Foresay's scope)"
         elif open_by_id[vid]["exon"] in test_exons:
             why = f"in sealed test exon {open_by_id[vid]['exon']}: would leak into the benchmark"
         elif real.get("class") not in CLASSES:
@@ -354,7 +354,7 @@ def render_report(r: dict) -> str:
 def main() -> None:
     utf8_stdout()
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--results", action="append", required=True, type=Path, help="a lab-results JSON file exported from PreLab (repeatable)")
+    ap.add_argument("--results", action="append", required=True, type=Path, help="a lab-results JSON file exported from Foresay (repeatable)")
     ap.add_argument("--version", help="new model version, e.g. calib-v2 (default: the next free number)")
     ap.add_argument("--out-dir", type=Path, default=OUT / "models")
     ap.add_argument("--report-dir", type=Path, default=ROOT / "docs" / "retrain")

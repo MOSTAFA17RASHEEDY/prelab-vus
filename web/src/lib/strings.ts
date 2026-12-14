@@ -2,7 +2,7 @@
 // details stay in English exactly as the code produced them (shown LTR).
 
 const en = {
-  appName: "PreLab",
+  appName: "Foresay",
   appTag: "Virtual pre-lab for BRCA1 VUS",
   nav: { ask: "Ask", accuracy: "Accuracy", data: "Data & licenses", settings: "Settings" },
   langSwitch: "العربية",
@@ -14,12 +14,12 @@ const en = {
   loading: "Loading…",
   retry: "Try again",
   error: "Something went wrong",
-  serverDown: "The PreLab API is not reachable. Is the server running?",
+  serverDown: "The Foresay API is not reachable. Is the server running?",
 
   home: {
     eyebrow: "Research prototype · BRCA1 · GRCh38",
     title: "A virtual run before the real experiment.",
-    lead: "Bring a BRCA1 variant that no lab has tested yet. PreLab picks the functional experiment, runs a virtual version of it from real lab results of similar variants, and seals the prediction with a hash. When your lab has the real result, enter it: code scores the comparison. New results can then train a new model version.",
+    lead: "Bring a BRCA1 variant that no lab has tested yet. Foresay picks the functional experiment, runs a virtual version of it from real lab results of similar variants, and seals the prediction with a hash. When your lab has the real result, enter it: code scores the comparison. New results can then train a new model version.",
     steps: [
       { n: "01", title: "Plan", body: "A fixed seven-step workflow gathers ClinVar, gnomAD and AlphaMissense, picks an experiment by rule, and asks whether running it could change the classification." },
       { n: "02", title: "Run virtually & lock", body: "Watch the virtual experiment step by step: the real lab results of similar variants, the model, the predicted score range. Then your browser seals the prediction with SHA-256." },
@@ -27,7 +27,7 @@ const en = {
       { n: "04", title: "Improve", body: "Download the new results. An offline script fits a new model version and reports accuracy before and after. A person decides whether it goes live." },
     ],
     ctaOpen: "Try a variant no lab has tested",
-    openLine: (n: string, vus: string) => `${n} single-letter BRCA1 changes have no lab result in PreLab; ${vus} of them are listed in ClinVar as uncertain.`,
+    openLine: (n: string, vus: string) => `${n} single-letter BRCA1 changes have no lab result in Foresay; ${vus} of them are listed in ClinVar as uncertain.`,
     benchTitle: "Sealed benchmark",
     benchLine: (acc: string, pred: number, n: number, abst: string) => `${acc} correct on ${pred} predicted of ${n} hidden variants; abstained on ${abst}.`,
     sealedWith: "Predictions sealed before evaluation:",
@@ -46,7 +46,7 @@ const en = {
     random: "Random hidden variant",
     randomOpen: "Random untested variant (ClinVar VUS)",
     examplesOpen: "Never tested in a lab",
-    scope: (tested: string, open: string) => `PreLab covers ${tested} variants tested by the 2018 lab study, and ${open} that no lab has tested: every single-letter change in the coding sequence and up to 30 bases into each intron.`,
+    scope: (tested: string, open: string) => `Foresay covers ${tested} variants tested by the 2018 lab study, and ${open} that no lab has tested: every single-letter change in the coding sequence and up to 30 bases into each intron.`,
     pubmed: "Also search PubMed (live, optional)",
     strengths: (ps3: string, bs3: string) => `What-if strengths: PS3 ${ps3} / BS3 ${bs3}`,
     change: "change",
@@ -208,7 +208,7 @@ const en = {
     byType: "By variant type",
     cols: { type: "Type", n: "Variants", predicted: "Predicted", accuracy: "Accuracy" },
     baselines: "Baselines (missense)",
-    baselineRows: { prelab: "PreLab model", always: "Always say functional", am: "AlphaMissense's own classes (when it calls)" },
+    baselineRows: { prelab: "Foresay model", always: "Always say functional", am: "AlphaMissense's own classes (when it calls)" },
     calibration: "Missense calibration",
     coverage: (c: string, t: string) => `Lab score inside the predicted range: ${c} (target ${t})`,
     brier: "Brier score",
@@ -239,7 +239,7 @@ const en = {
   settings: {
     title: "Settings",
     keyTitle: "Gemini API key (bring your own)",
-    keyBody: "Optional. With a key, Gemini writes the explanations and the report, and code checks every sentence. Without a key, PreLab uses built-in templates, and everything else works the same. The key is stored only in this browser and sent only with plan requests. The server never stores it.",
+    keyBody: "Optional. With a key, Gemini writes the explanations and the report, and code checks every sentence. Without a key, Foresay uses built-in templates, and everything else works the same. The key is stored only in this browser and sent only with plan requests. The server never stores it.",
     keyPlaceholder: "Paste your free Gemini API key",
     show: "Show",
     hide: "Hide",
@@ -296,7 +296,7 @@ const en = {
     ruleBody: (type: string, lof: number, n: number, conf: string) => `A ${type} variant usually stops BRCA1 from working. In the training data, ${lof} of ${n} such variants were non-functional, so the rule predicts non-functional with ${conf} confidence.`,
     ruleNoData: "A frameshift usually stops BRCA1 from working. The 2018 data has no frameshifts, so this rule's accuracy was never measured.",
     noSim: "No simulator for this variant type",
-    noSimBody: "PreLab has no validated way to predict this variant type, so it does not guess. An honest \"I don't know\" is better than a made-up number. The plan lists the right real experiment.",
+    noSimBody: "Foresay has no validated way to predict this variant type, so it does not guess. An honest \"I don't know\" is better than a made-up number. The plan lists the right real experiment.",
     result: "Result",
     resultPredicted: (cls: string, conf: string | null) => `PREDICTED: ${cls}${conf ? ` (${conf})` : ""}. Lock it before the real result is known.`,
     resultAbstained: "No prediction. You can still lock the abstention.",
@@ -304,7 +304,7 @@ const en = {
 
   entry: {
     title: "Enter your lab's result",
-    body: "PreLab has no lab result for this variant. When your lab has run the real experiment, enter the result here. It is compared with your locked prediction once, in this browser, and cannot be changed later.",
+    body: "Foresay has no lab result for this variant. When your lab has run the real experiment, enter the result here. It is compared with your locked prediction once, in this browser, and cannot be changed later.",
     needLock: "Lock the prediction first. A result entered after the lock is a fair test: the prediction can no longer change.",
     modeScore: "Score on the SGE scale",
     modeScoreHint: "Same kind of assay as Findlay 2018 (cell function, log2 scale).",
@@ -318,7 +318,7 @@ const en = {
     confirm: "This is a real lab result, not a guess.",
     privacy: "Variant and result only. Do not enter names, sample IDs or patient details.",
     submit: "Compare with my locked prediction",
-    entered: "Entered by you. PreLab did not check this result.",
+    entered: "Entered by you. Foresay did not check this result.",
     labSide: "Lab result (entered by you)",
   },
 
@@ -331,7 +331,7 @@ const en = {
     howTitle: "How the model improves",
     how: [
       "Enter real results here. Each one is compared with a prediction that was locked first.",
-      "Download the file and give it to the PreLab maintainer.",
+      "Download the file and give it to the Foresay maintainer.",
       "scripts/retrain.py fits a new version (calib-v2, …) on the 2018 training data plus the new results. It refuses results in the 4 sealed test exons and class-only results.",
       "Its report shows accuracy before and after on the sealed test exons. A person decides whether the new version goes live. Nothing changes by itself.",
     ],
@@ -371,7 +371,7 @@ const en = {
 export type Strings = typeof en;
 
 const ar: Strings = {
-  appName: "PreLab",
+  appName: "Foresay",
   appTag: "مختبر افتراضي مسبق لمتغيرات BRCA1 غير المؤكدة",
   nav: { ask: "اسأل", accuracy: "الدقة", data: "البيانات والتراخيص", settings: "الإعدادات" },
   langSwitch: "English",
@@ -383,12 +383,12 @@ const ar: Strings = {
   loading: "جارٍ التحميل…",
   retry: "حاول مرة أخرى",
   error: "حدث خطأ",
-  serverDown: "لا يمكن الوصول إلى خادم PreLab. هل الخادم يعمل؟",
+  serverDown: "لا يمكن الوصول إلى خادم Foresay. هل الخادم يعمل؟",
 
   home: {
     eyebrow: "نموذج بحثي أولي · BRCA1 · GRCh38",
     title: "تشغيل افتراضي قبل التجربة الحقيقية.",
-    lead: "أحضر متغيرًا في BRCA1 لم يختبره أي معمل بعد. PreLab يختار التجربة الوظيفية، ويشغّل نسخة افتراضية منها من نتائج معملية حقيقية لمتغيرات مشابهة، ويختم التوقع ببصمة (hash). عندما تحصل على النتيجة الحقيقية من معملك، أدخلها: والكود يقارن. والنتائج الجديدة يمكن بعد ذلك أن تدرّب نسخة جديدة من النموذج.",
+    lead: "أحضر متغيرًا في BRCA1 لم يختبره أي معمل بعد. Foresay يختار التجربة الوظيفية، ويشغّل نسخة افتراضية منها من نتائج معملية حقيقية لمتغيرات مشابهة، ويختم التوقع ببصمة (hash). عندما تحصل على النتيجة الحقيقية من معملك، أدخلها: والكود يقارن. والنتائج الجديدة يمكن بعد ذلك أن تدرّب نسخة جديدة من النموذج.",
     steps: [
       { n: "01", title: "التخطيط", body: "سبع خطوات ثابتة تجمع بيانات ClinVar وgnomAD وAlphaMissense، وتختار التجربة بقواعد مكتوبة، وتسأل: هل يمكن لهذه التجربة أن تغيّر التصنيف؟" },
       { n: "02", title: "التشغيل الافتراضي والقفل", body: "شاهد التجربة الافتراضية خطوة بخطوة: النتائج المعملية الحقيقية لمتغيرات مشابهة، ثم النموذج، ثم مدى الدرجة المتوقع. بعدها يختم متصفحك التوقع بـ SHA-256." },
@@ -396,7 +396,7 @@ const ar: Strings = {
       { n: "04", title: "التحسين", body: "نزّل النتائج الجديدة. سكربت يعمل خارج الموقع يدرّب نسخة جديدة من النموذج ويعرض الدقة قبل وبعد. وإنسان يقرر هل تُستخدم أم لا." },
     ],
     ctaOpen: "جرّب متغيرًا لم يختبره أي معمل",
-    openLine: (n: string, vus: string) => `${n} تغييرًا بحرف واحد في BRCA1 ليس لها نتيجة معملية في PreLab؛ منها ${vus} مُدرجة في ClinVar كغير مؤكدة.`,
+    openLine: (n: string, vus: string) => `${n} تغييرًا بحرف واحد في BRCA1 ليس لها نتيجة معملية في Foresay؛ منها ${vus} مُدرجة في ClinVar كغير مؤكدة.`,
     benchTitle: "الاختبار المختوم",
     benchLine: (acc: string, pred: number, n: number, abst: string) => `صحيح بنسبة ${acc} في ${pred} توقعًا من ${n} متغيرًا مخفيًا؛ وامتنع في ${abst}.`,
     sealedWith: "خُتمت التوقعات قبل التقييم:",
@@ -415,7 +415,7 @@ const ar: Strings = {
     random: "متغير مخفي عشوائي",
     randomOpen: "متغير لم يُختبر عشوائي (VUS في ClinVar)",
     examplesOpen: "لم يختبرها أي معمل",
-    scope: (tested: string, open: string) => `PreLab يغطي ${tested} متغيرًا اختبرتها دراسة المعمل في 2018، و${open} متغيرًا لم يختبرها أي معمل: كل تغيير بحرف واحد في الجزء المُشفِّر وحتى 30 قاعدة داخل كل intron.`,
+    scope: (tested: string, open: string) => `Foresay يغطي ${tested} متغيرًا اختبرتها دراسة المعمل في 2018، و${open} متغيرًا لم يختبرها أي معمل: كل تغيير بحرف واحد في الجزء المُشفِّر وحتى 30 قاعدة داخل كل intron.`,
     pubmed: "ابحث أيضًا في PubMed (مباشر، اختياري)",
     strengths: (ps3: string, bs3: string) => `قوة الدليل في سيناريو «ماذا لو»: PS3 ${ps3} / BS3 ${bs3}`,
     change: "تغيير",
@@ -577,7 +577,7 @@ const ar: Strings = {
     byType: "حسب نوع المتغير",
     cols: { type: "النوع", n: "المتغيرات", predicted: "تم توقعها", accuracy: "الدقة" },
     baselines: "مقارنات مرجعية (missense)",
-    baselineRows: { prelab: "نموذج PreLab", always: "دائمًا «يعمل»", am: "فئات AlphaMissense نفسها (عندما تحكم)" },
+    baselineRows: { prelab: "نموذج Foresay", always: "دائمًا «يعمل»", am: "فئات AlphaMissense نفسها (عندما تحكم)" },
     calibration: "معايرة missense",
     coverage: (c: string, t: string) => `درجة المعمل داخل المدى المتوقع: ${c} (الهدف ${t})`,
     brier: "Brier score",
@@ -608,7 +608,7 @@ const ar: Strings = {
   settings: {
     title: "الإعدادات",
     keyTitle: "مفتاح Gemini API (مفتاحك الخاص)",
-    keyBody: "اختياري. مع المفتاح، يكتب Gemini الشرح والتقرير، ويفحص الكود كل جملة. بدون مفتاح، يستخدم PreLab قوالب مدمجة، وكل شيء آخر يعمل بنفس الطريقة. المفتاح يُحفظ في هذا المتصفح فقط ويُرسل مع طلبات الخطة فقط. الخادم لا يحفظه أبدًا.",
+    keyBody: "اختياري. مع المفتاح، يكتب Gemini الشرح والتقرير، ويفحص الكود كل جملة. بدون مفتاح، يستخدم Foresay قوالب مدمجة، وكل شيء آخر يعمل بنفس الطريقة. المفتاح يُحفظ في هذا المتصفح فقط ويُرسل مع طلبات الخطة فقط. الخادم لا يحفظه أبدًا.",
     keyPlaceholder: "الصق مفتاح Gemini المجاني",
     show: "إظهار",
     hide: "إخفاء",
@@ -665,7 +665,7 @@ const ar: Strings = {
     ruleBody: (type: string, lof: number, n: number, conf: string) => `متغير من نوع ${type} يوقف BRCA1 عن العمل عادةً. في بيانات التدريب، ${lof} من ${n} متغيرًا من هذا النوع كانت لا تعمل، لذلك القاعدة تتوقع «لا يعمل» بثقة ${conf}.`,
     ruleNoData: "الـframeshift يوقف BRCA1 عن العمل عادةً. بيانات 2018 لا تحتوي على frameshift، لذلك دقة هذه القاعدة لم تُقَس أبدًا.",
     noSim: "لا يوجد محاكي لهذا النوع من المتغيرات",
-    noSimBody: "PreLab ليس لديه طريقة مُتحقَّق منها لتوقع هذا النوع، لذلك لا يخمّن. قول «لا أعرف» بصدق أفضل من رقم مُختلَق. الخطة تذكر التجربة الحقيقية المناسبة.",
+    noSimBody: "Foresay ليس لديه طريقة مُتحقَّق منها لتوقع هذا النوع، لذلك لا يخمّن. قول «لا أعرف» بصدق أفضل من رقم مُختلَق. الخطة تذكر التجربة الحقيقية المناسبة.",
     result: "النتيجة",
     resultPredicted: (cls: string, conf: string | null) => `متوقعة (PREDICTED): ${cls}${conf ? ` (${conf})` : ""}. اقفلها قبل معرفة النتيجة الحقيقية.`,
     resultAbstained: "لا يوجد توقع. ما زال بإمكانك قفل الامتناع.",
@@ -673,7 +673,7 @@ const ar: Strings = {
 
   entry: {
     title: "أدخل نتيجة معملك",
-    body: "PreLab ليس لديه نتيجة معملية لهذا المتغير. عندما يُجري معملك التجربة الحقيقية، أدخل النتيجة هنا. ستُقارن مع توقعك المقفول مرة واحدة في هذا المتصفح، ولا يمكن تغييرها بعد ذلك.",
+    body: "Foresay ليس لديه نتيجة معملية لهذا المتغير. عندما يُجري معملك التجربة الحقيقية، أدخل النتيجة هنا. ستُقارن مع توقعك المقفول مرة واحدة في هذا المتصفح، ولا يمكن تغييرها بعد ذلك.",
     needLock: "اقفل التوقع أولًا. النتيجة التي تُدخل بعد القفل اختبار عادل: التوقع لم يعد يمكن تغييره.",
     modeScore: "درجة على مقياس SGE",
     modeScoreHint: "نفس نوع اختبار Findlay 2018 (وظيفة الخلية، مقياس log2).",
@@ -687,7 +687,7 @@ const ar: Strings = {
     confirm: "هذه نتيجة معملية حقيقية، وليست تخمينًا.",
     privacy: "المتغير والنتيجة فقط. لا تُدخل أسماء أو أرقام عينات أو بيانات مرضى.",
     submit: "قارن مع توقعي المقفول",
-    entered: "أدخلتها أنت. PreLab لم يتحقق من هذه النتيجة.",
+    entered: "أدخلتها أنت. Foresay لم يتحقق من هذه النتيجة.",
     labSide: "نتيجة المعمل (أدخلتها أنت)",
   },
 
@@ -700,7 +700,7 @@ const ar: Strings = {
     howTitle: "كيف يتحسن النموذج",
     how: [
       "أدخل النتائج الحقيقية هنا. كل نتيجة تُقارن مع توقع تم قفله أولًا.",
-      "نزّل الملف وأعطه لمسؤول PreLab.",
+      "نزّل الملف وأعطه لمسؤول Foresay.",
       "السكربت scripts/retrain.py يدرّب نسخة جديدة (calib-v2، …) على بيانات تدريب 2018 مع النتائج الجديدة. يرفض النتائج من الـ4 exons المختومة للاختبار، والنتائج التي فيها فئة فقط.",
       "تقريره يعرض الدقة قبل وبعد على الـexons المختومة. وإنسان يقرر هل تُستخدم النسخة الجديدة. لا شيء يتغير وحده.",
     ],

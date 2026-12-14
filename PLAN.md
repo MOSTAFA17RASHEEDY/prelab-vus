@@ -1,4 +1,4 @@
-# PLAN.md — PreLab: Virtual Pre-Lab for VUS (BRCA1 Research Prototype)
+# PLAN.md — Foresay: Virtual Pre-Lab for VUS (BRCA1 Research Prototype)
 
 > **Research prototype — not a medical device, not for clinical use.**
 > A free, public demo showing how an AI-agent system can (1) plan a
@@ -275,7 +275,7 @@ Pages:
 
 ## Phase 7b — New variants, a visible virtual experiment, real lab results, a better model
 
-Added after Phase 7, at the owner's request. The main user of PreLab is a lab
+Added after Phase 7, at the owner's request. The main user of Foresay is a lab
 or doctor with a variant **nobody has tested**. Phases 0–7 only accepted the
 3,893 variants of the 2018 SGE study.
 
@@ -302,10 +302,10 @@ or doctor with a variant **nobody has tested**. Phases 0–7 only accepted the
   neighbours' lab scores drawn on the score scale and the model curve chart.
 
 **C. Enter a real lab result.**
-- For a variant with no lab result in PreLab: lock first, then enter the lab's
+- For a variant with no lab result in Foresay: lock first, then enter the lab's
   score (SGE scale; the class comes from the MaveDB cut-offs) or the class only.
 - Compared in the browser with the shared `compare()`; write-once; stored in
-  `localStorage` only; labelled "entered by you, not checked by PreLab".
+  `localStorage` only; labelled "entered by you, not checked by Foresay".
   Variant ID and numbers only: no free-text notes (no personal data).
 
 **D. Improve the model with new lab results.**
@@ -354,7 +354,7 @@ locked, compared with an entered lab result, exported, and used by
 - More genes with public MAVE data.
 - Arab/Egyptian frequency data through university partnerships and data-use agreements.
 - "Lab capabilities" profile so the Designer only suggests feasible assays.
-- Link to Clinical Variant Report Reviewer: "Send this VUS to PreLab".
+- Link to Clinical Variant Report Reviewer: "Send this VUS to Foresay".
 
 ---
 
@@ -908,7 +908,7 @@ user in their own shell on 2026-12-11)
   Evidence Copilot (paper canvas, ink, 1px hairlines, 0px corners, no
   shadows; Source Serif 4 / IBM Plex Sans / JetBrains Mono, plus IBM Plex
   Sans Arabic) and the ACMG tier colours of the Clinical Variant Report
-  Reviewer. PreLab adds one rule of its own: **anything PREDICTED has a
+  Reviewer. Foresay adds one rule of its own: **anything PREDICTED has a
   dashed ochre frame; real lab results have a solid frame.** No gradients,
   no emoji, no glow.
 - **Pages (all 8):** Home, Ask, a case file per variant with three tabs

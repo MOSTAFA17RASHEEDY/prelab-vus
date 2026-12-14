@@ -1,4 +1,4 @@
-// PreLab API client. The visitor's Gemini key (if saved in Settings) goes in
+// Foresay API client. The visitor's Gemini key (if saved in Settings) goes in
 // the X-Gemini-Api-Key header of plan requests only.
 
 import type { LockRecord } from "../shared/lock.js";

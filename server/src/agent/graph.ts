@@ -1,4 +1,4 @@
-// The fixed PreLab workflow graph (PLAN.md Phase 6; design approved 2026-12-10):
+// The fixed Foresay workflow graph (PLAN.md Phase 6; design approved 2026-12-10):
 //
 //   START -> intake --(declined)--> END
 //              |

@@ -1,9 +1,11 @@
-# PreLab — a virtual pre-lab for BRCA1 variants of uncertain significance
+# Foresay — a virtual pre-lab for BRCA1 variants of uncertain significance
+
+*Know the assay before you run it.* (Foresay was first called PreLab. The sealed record in `SEAL.md` keeps the old name on purpose: it must not change.)
 
 **Live:** https://prelab-vus.vercel.app · research prototype, **not for clinical use**
 
 1. A lab has a BRCA1 variant nobody has tested: a *variant of uncertain significance* (VUS).
-2. PreLab picks the functional experiment that would help most and shows how the result would change the classification.
+2. Foresay picks the functional experiment that would help most and shows how the result would change the classification.
 3. It runs a **virtual** version of that experiment, step by step, from real lab results of similar variants. The result is always labelled **PREDICTED**.
 4. The prediction is **locked** with SHA-256 before any real result is seen.
 5. When the real result arrives, code compares it with the lock. The results can then train a new model version.

@@ -129,7 +129,7 @@ describe("Phase 7b: never-tested variants", () => {
   });
 });
 
-describe("reveal (demo): only after a valid lock of PreLab's own prediction", () => {
+describe("reveal (demo): only after a valid lock of Foresay's own prediction", () => {
   it("reveals the sealed lab result and compares", async () => {
     const pred = (await call("/api/simulate", { variantId: hiddenMissense.id })).json as SimResult;
     const lock = await createLock(pred);

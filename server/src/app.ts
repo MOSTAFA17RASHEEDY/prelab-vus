@@ -1,4 +1,4 @@
-// PreLab HTTP API (PLAN.md §2 and Phase 6). Exported, not listened on here:
+// Foresay HTTP API (PLAN.md §2 and Phase 6). Exported, not listened on here:
 // src/server.ts listens for local runs; Vercel imports this module.
 //
 // Stateless toward visitors: no database, nothing stored about anyone. Locks and
@@ -80,7 +80,7 @@ function parseStrengths(raw: unknown): FunctionalStrengths {
 function requireVariant(id: unknown): VariantRecord {
   if (typeof id !== "string" || id.length > 40) throw new HttpError(400, "variantId is required");
   const v = variantById(id);
-  if (!v) throw new HttpError(404, "This variant is not in PreLab's BRCA1 data (single-letter changes in the coding sequence and intron edges).");
+  if (!v) throw new HttpError(404, "This variant is not in Foresay's BRCA1 data (single-letter changes in the coding sequence and intron edges).");
   return v;
 }
 
@@ -265,9 +265,9 @@ app.post(
     const v = requireVariant(lock.prediction.variantId);
     if (!EXPERIMENTS.includes(lock.prediction.experiment)) throw new HttpError(400, "Unknown experiment.");
     const expected = runExperiment(lock.prediction.experiment, toSimInput(v), loadCalibration());
-    if (canonicalJson(expected) !== canonicalJson(lock.prediction)) throw new HttpError(409, "This locked prediction is not the one PreLab made for this variant, so it cannot be revealed.");
+    if (canonicalJson(expected) !== canonicalJson(lock.prediction)) throw new HttpError(409, "This locked prediction is not the one Foresay made for this variant, so it cannot be revealed.");
     if (lock.prediction.experiment !== "cell_function_assay") throw new HttpError(400, "There is no lab result for this experiment in the demo data.");
-    if (v.split === "open") throw new HttpError(404, "No lab has tested this variant in PreLab's data. Enter your own lab result instead.", { noLabResult: true });
+    if (v.split === "open") throw new HttpError(404, "No lab has tested this variant in Foresay's data. Enter your own lab result instead.", { noLabResult: true });
 
     const lab = v.split === "test" ? hiddenLabResult(v.id) : v.sge;
     if (!lab) throw new HttpError(404, "No lab result is available for this variant.");

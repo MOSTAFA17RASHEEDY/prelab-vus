@@ -1,4 +1,4 @@
-# PreLab — 5-minute demo script
+# Foresay — 5-minute demo script
 
 Open **https://prelab-vus.vercel.app** before you start. No key is needed.
 Use a fresh browser profile, or clear old locks in Settings, so the demo starts clean.
@@ -15,7 +15,7 @@ Times are a guide: about 5 minutes in total.
   uncertain significance*: a VUS. The patient and the doctor can't act on it."
 - "A functional experiment in a lab can help, but it costs time and money. So
   the question is: *which* experiment, and is it worth running?"
-- "PreLab is a **pre-lab**. It runs the experiment virtually first, seals the
+- "Foresay is a **pre-lab**. It runs the experiment virtually first, seals the
   prediction, and later compares it with the real result."
 - Point at the banner under the menu: "Research prototype. Every virtual result is
   labelled PREDICTED and never counts as lab evidence."
@@ -31,7 +31,7 @@ Times are a guide: about 5 minutes in total.
 - "Each sentence cites evidence by ID (E1, E2…). Code checks every citation and
   every number. The AI only writes the sentences, and it's optional."
 - Point at the badge **Outside the tested exons: extrapolation**: "No lab result
-  exists for this part of the gene, and PreLab says so openly."
+  exists for this part of the gene, and Foresay says so openly."
 - Point at the "worth it?" part: "If a real experiment showed loss of function,
   this VUS would become Likely pathogenic. So the experiment is worth running."
 
@@ -58,7 +58,7 @@ Two ways. Pick one, or show both if there is time.
 **A. A never-tested variant (the real use).** Open tab **03 Your lab result**.
 **Say:** "When the lab has the real result, they enter it here." Type a score,
 tick the box, and click **Compare**. "Code compares it with the lock: Match or
-Mismatch. It is marked *entered by you*, because PreLab can't check it."
+Mismatch. It is marked *entered by you*, because Foresay can't check it."
 
 **B. The honest demo with a hidden result.** Open
 `/v/17:43115726:T:A/result` (c.134A>T p.Lys45Ile, exon 3, hidden test set).
